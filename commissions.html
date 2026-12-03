@@ -823,10 +823,11 @@ const ADJ = D.adjustments.map(a => ({
   note: a.notes || (a.type ? a.type + ' at ' + pct(a.pct) + ' of ' + fmt0(a.value) : ''),
   amount: a.amount, run: a.paid
 })).concat([
-  { id: 'a' + (adjSeq++), who: 'Blake Holmes', kind: 'Chargeback',
-    label: 'Teema McIntosh / 6819 Red Cloud Trl', note: 'Cancelled after the 3-day ROC window',
-    amount: -412.5, run: OPEN_RUN }
-  /* The self-gen bonus (10 or more self-generated units in one run, $500) is
+  /* The Teema McIntosh chargeback (Blake Holmes, -$412.50) that used to sit here
+     was settled outside the ledger (Dec 2026) and removed. A line written here
+     rides in whatever run is open each week, so a one-off adjustment belongs in
+     the page's Adjustments form, which pins it to a single run.
+     The self-gen bonus (10 or more self-generated units in one run, $500) is
      switched off for now. If it comes back, add it as an adjustment event
      through the page rather than a line here, so it lands on one run only. */
 ]);   /* the Vivid Adder lines are added by refreshAdderLines, once the events have been read */

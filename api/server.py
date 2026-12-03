@@ -715,26 +715,47 @@ class Handler(http.server.BaseHTTPRequestHandler):
         print(f"  {fmt % args}")
 
 
+WARM_EVERY_MIN = 10        # minutes between background refreshes during the day
+WARM_ACTIVE = (8 * 60, 23 * 60 + 30)   # background refresh from 8:00 AM to 11:30 PM Mountain time (minutes after midnight)
+
+
+def _mountain_now():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("America/Denver"))
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=-7)))
+
+
 def _warm_cache():
-    """Pre-warm the Odoo cache on startup, then refresh every 25 minutes."""
+    """Pre-warm the Odoo cache and the Leader Board on startup, then every
+    WARM_EVERY_MIN minutes from 8 AM to 11:30 PM Mountain time (WARM_ACTIVE). Overnight
+    the refresh pauses: each refresh pulls the month's Terros activity, and
+    running it every 2 minutes around the clock pushed the service over
+    Render's memory limit (Nov 16, 2026). A visitor overnight still gets the
+    last copy at once, and their visit refreshes it in the background."""
     import threading
     def _run():
-        from datetime import datetime, timezone
+        first = True
         while True:
-            try:
-                today = datetime.now(tz=timezone.utc)
-                start = today.strftime("%Y-%m-01")
-                end   = today.strftime("%Y-%m-%d")
-                print(f"  [cache] warming Odoo deals cache ({start} → {end})…")
-                odoo.get_deals_list(start, end, force=True)
-                print(f"  [cache] warm complete")
-                print(f"  [cache] warming the Leader Board…")
-                leaderboard.warm()
-                print(f"  [cache] Leader Board warm complete")
-            except Exception as e:
-                print(f"  [cache] warm failed: {e}")
-            import time
-            time.sleep(2 * 60)  # refresh every 2 min
+            mt = _mountain_now()
+            minute = mt.hour * 60 + mt.minute
+            quiet = not (WARM_ACTIVE[0] <= minute < WARM_ACTIVE[1])
+            if first or not quiet:
+                try:
+                    today = datetime.now(tz=timezone.utc)
+                    start = today.strftime("%Y-%m-01")
+                    end   = today.strftime("%Y-%m-%d")
+                    print(f"  [cache] warming Odoo deals cache ({start} → {end})…")
+                    odoo.get_deals_list(start, end, force=True)
+                    print(f"  [cache] warm complete")
+                    print(f"  [cache] warming the Leader Board…")
+                    leaderboard.warm()
+                    print(f"  [cache] Leader Board warm complete")
+                except Exception as e:
+                    print(f"  [cache] warm failed: {e}")
+            first = False
+            time.sleep(WARM_EVERY_MIN * 60)
     t = threading.Thread(target=_run, daemon=True)
     t.start()
 
