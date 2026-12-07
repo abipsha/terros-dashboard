@@ -410,7 +410,8 @@ def get_onboarding(force: bool = False) -> dict:
              ["active", "=", True]],
         ], {"fields": ["id", "name", "x_studio_selection_field_4cv_1ju5kfpt2",
                        "x_studio_region", "x_studio_start_date",
-                       "x_studio_referred_by_level_1", "parent_id"]})
+                       "x_studio_referred_by_level_1", "parent_id",
+                       "work_contact_id", "work_email", "private_email"]})
 
         emp_ids = [e["id"] for e in employees]
         if not emp_ids:
@@ -429,23 +430,50 @@ def get_onboarding(force: bool = False) -> dict:
 
         w9_done = {eid for eid in emp_ids if eid not in w9_pending_ids}
 
-        # --- unsigned signature requests, matched by partner name ---
+        # --- unsigned signature requests ---
+        # A signer is matched to the employee by their contact record first, then
+        # by email, then by name. Matching on name alone missed people whose
+        # signing contact carries a different name from the employee record
+        # (Judd Stewart signs as "Judd Monte Stewart"), and the page then showed
+        # their agreements as signed.
         from collections import defaultdict
-        unsigned_by_name = defaultdict(list)
+        unsigned_by_id = defaultdict(list)
         try:
-            emp_names = [e["name"] for e in employees]
-            all_unsigned = call_kw("sign.request.item", "search_read", [
-                [["partner_id.name", "in", emp_names],
-                 ["state", "!=", "completed"]],
-            ], {"fields": ["id", "sign_request_id", "state", "partner_id"]})
-            for item in all_unsigned:
-                pname    = item["partner_id"][1] if isinstance(item.get("partner_id"), list) else ""
-                req_name = item["sign_request_id"][1] if isinstance(item.get("sign_request_id"), list) else "Unknown"
-                if not pname:
+            def _low(v):
+                return v.strip().lower() if isinstance(v, str) else ""
+            by_partner, by_email, by_name = {}, {}, {}
+            for e in employees:
+                wc = e.get("work_contact_id")
+                if isinstance(wc, list) and wc:
+                    by_partner[wc[0]] = e["id"]
+                for k in ("work_email", "private_email"):
+                    if _low(e.get(k)):
+                        by_email[_low(e.get(k))] = e["id"]
+                by_name[_low(e["name"])] = e["id"]
+            domain = [["state", "not in", ["completed", "canceled"]],
+                      "|", "|",
+                      ["partner_id", "in", list(by_partner) or [0]],
+                      ["partner_id.email", "in", list(by_email) or ["-"]],
+                      ["partner_id.name", "in", [e["name"] for e in employees]]]
+            items = call_kw("sign.request.item", "search_read", [domain],
+                            {"fields": ["id", "sign_request_id", "state", "partner_id"]})
+            pids = sorted({it["partner_id"][0] for it in items if isinstance(it.get("partner_id"), list)})
+            emails = {}
+            if pids:
+                for pr in call_kw("res.partner", "read", [pids], {"fields": ["email"]}):
+                    emails[pr["id"]] = _low(pr.get("email"))
+            for it in items:
+                pr = it.get("partner_id")
+                if not isinstance(pr, list) or not pr:
                     continue
-                unsigned_by_name[pname].append(req_name)
-        except Exception:
-            pass
+                eid = by_partner.get(pr[0]) or by_email.get(emails.get(pr[0], "")) or by_name.get(_low(pr[1]))
+                if not eid:
+                    continue
+                req_name = it["sign_request_id"][1] if isinstance(it.get("sign_request_id"), list) else "Unknown"
+                if req_name not in unsigned_by_id[eid]:
+                    unsigned_by_id[eid].append(req_name)
+        except Exception as ex:
+            print(f"  [onboarding] signature requests unavailable: {ex}")
 
         # --- shape for the dashboard ---
         clean = []
@@ -461,7 +489,7 @@ def get_onboarding(force: bool = False) -> dict:
                 "manager":       e["parent_id"][1] if isinstance(e.get("parent_id"), list) else "",
                 "referred_by":   e["x_studio_referred_by_level_1"][1] if isinstance(e.get("x_studio_referred_by_level_1"), list) else "",
                 "w9_done":       e["id"] in w9_done,
-                "unsigned_docs": unsigned_by_name.get(e["name"], []),
+                "unsigned_docs": unsigned_by_id.get(e["id"], []),
             })
 
         clean.sort(key=lambda x: (x["stage_key"], x["start_date"] or ""))

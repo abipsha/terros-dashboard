@@ -157,7 +157,7 @@ The dashboard now uses `POST /report/kpi` with `version: 2` — the same call th
 Same rules as the Incentives tab on `/crm`: Apr 17 – Dec 31, 2026; Market Directors = contract value on Won accounts closed, self-gen counted twice, targets $1.6M / $1.8M; Market Coordinators = contract value on accounts set, counted once, targets $640K / $800K (`TARGETS` in `tahiti.html`). Pace projects the current daily rate to Dec 31: Ahead reaches Target 2, On pace reaches Target 1, else Behind.
 
 ### Onboarding (`/onboarding`)
-Same data as the Onboarding tab on `/crm` (`odoo.get_onboarding`): employees in Pre-Boarding (`status1`) or Onboarding (`status2`), the open "W-9 Submission in Gusto" activity, unsigned signature requests. Names link to the Odoo employee record (`/odoo/employees/<id>`).
+Same data as the Onboarding tab on `/crm` (`odoo.get_onboarding`): employees in Pre-Boarding (`status1`) or Onboarding (`status2`), the open "W-9 Submission in Gusto" activity, unsigned signature requests. Unsigned requests (`sign.request.item` not completed or cancelled) are matched to the employee by their work contact (`work_contact_id`), then email, then name; name alone missed Judd Stewart, whose signing contact is "Judd Monte Stewart" (Dec 2026). Names link to the Odoo employee record (`/odoo/employees/<id>`).
 
 ### Top nav on the new pages
 Overview · Teams · Reps (the Leader Board, `#overview` etc.) · Tahiti (`/tahiti`) · Onboarding (`/onboarding`). No "Dashboard" link — the Leader Board is the main page now: signing in, `/`, `/dashboard` and an already-signed-in visit to `/login` all land on `/leaderboard` (`HOME` in `server.py`). `/crm` stays reachable by URL.
