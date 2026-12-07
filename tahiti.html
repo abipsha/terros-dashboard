@@ -735,7 +735,7 @@ function renderRTT() {
         '<div class="raffle-num">2</div>' +
         '<div>' +
           '<div style="font-size:15px;font-weight:700;line-height:1.2">Deals a week = entry</div>' +
-          '<div class="tiny muted" style="margin-top:5px">Hit 2+ deals per week through November and December.<br>More entries = better odds. Two winners drawn January 2027.</div>' +
+          '<div class="tiny muted" style="margin-top:5px">Set 2+ deals per week through November and December (self-gens count; closing a deal someone else set does not).<br>More entries = better odds. Two winners drawn January 2027.</div>' +
         '</div>' +
       '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0">' +
@@ -890,15 +890,16 @@ function rttRaffleContent() {
       if(!repWeeks[k]){repWeeks[k]={};repNames[k]=name;repTeams[k]=team||'';}
       repWeeks[k][wk]=(repWeeks[k][wk]||0)+1;
     }
-    if(closer)add(closer,d.office||'');
-    if(setter&&!self)add(setter,d.office||'');
+    /* raffle entries go to whoever SET the deal: a self-gen counts for the rep who
+       set and closed it; a closer gets nothing for a deal somebody else set */
+    if(setter)add(setter,d.office||'');
   });
   var entries=Object.keys(repWeeks).map(function(k){
     var weeks=repWeeks[k];
     var qualWks=Object.keys(weeks).filter(function(w){return weeks[w]>=2;}).sort();
     return{key:k,name:repNames[k],team:repTeams[k],entries:qualWks.length,qualWks:qualWks,allWeeks:weeks};
   }).filter(function(r){return r.entries>0;}).sort(function(a,b){return b.entries-a.entries||a.name.localeCompare(b.name);});
-  var hdr=rttDrwHdr('Tahiti Ticket Raffle','Nov + Dec 2026 · 2+ deals/week = 1 raffle entry');
+  var hdr=rttDrwHdr('Tahiti Ticket Raffle','Nov + Dec 2026 · 2+ deals set per week (self-gens count) = 1 raffle entry');
   if(!entries.length){
     return hdr+'<div class="card pad"><div class="tiny muted">No qualifying weeks yet — a rep needs 2+ deals in one week to earn an entry.</div></div>';
   }
