@@ -473,6 +473,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     force = (qs.get("force") or [None])[0] == "1"
                     self._json(odoo.get_onboarding(force=force))
 
+                elif path == "/api/roster":
+                    # name, Odoo region (Northern California merged into Southern Utah) and role:
+                    # the Tahiti Tracker uses the region as each rep's main office for the team bonus
+                    self._json({"roster": [{"name": r["name"], "team": r["team"], "role": r["role"], "active": r["active"]}
+                                           for r in leaderboard.roster()]})
+
                 elif path == "/api/leaderboard":
                     today = datetime.now(tz=timezone.utc)
                     start_s = (qs.get("start") or [today.strftime("%Y-%m-01")])[0]

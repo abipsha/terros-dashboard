@@ -307,6 +307,11 @@
   .rtt-trk > .rtt-fill { height: 100%; border-radius: 3px; position: absolute; top: 0; left: 0; }
   .rtt-tmark { position: absolute; top: -3px; width: 2px; height: 11px; background: var(--ink); border-radius: 1px; }
   .rtt-trev { font-family: 'Roboto Condensed', sans-serif; font-weight: 700; font-size: 13px; width: 56px; text-align: right; flex-shrink: 0; }
+  .rtt-team { padding: 10px 0 8px; border-bottom: 1px solid var(--line2); }
+  .rtt-team:last-child { border-bottom: none; }
+  .rtt-team .rtt-mrow { padding: 6px 0; border-bottom: none; }
+  .rtt-team .rtt-mrow .rtt-tnm { width: 40px; }
+  .rtt-team .rtt-tpill { min-width: 84px; text-align: center; }
   .rtt-tpill { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
   .raffle-num { font-family: 'Roboto Condensed', sans-serif; font-weight: 800; font-size: 56px; line-height: 1; color: var(--accent); }
   @media (max-width: 700px) {
@@ -426,6 +431,13 @@ function load(force) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     })
+    .then(function (j) {
+      /* each rep's Odoo region is their main office for the team bonus; if the roster
+         cannot be read, the office they sold the most in stands in */
+      return fetch('/api/roster', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        .then(function (ro) { S.regions = regionMap(ro); return j; });
+    })
     .then(function (j) { mergeTeams(j); S.data = j; derive(); render(); })
     .catch(function (e) {
       document.getElementById('loading').style.display = 'none';
@@ -440,6 +452,39 @@ function mergeTeams(j) {
   (j && j.deals || []).forEach(function (d) { if (TEAM_MERGE[d.office]) d.office = TEAM_MERGE[d.office]; });
 }
 
+/* ---------- team revenue bonus ----------
+   Each month on its own: an office's Won revenue that month reaches a milestone and
+   every rep whose main office (Odoo region) it is, and who set or closed at least one
+   Won deal that month, gets the office's highest tier added to their Tahiti total.
+   Market Directors and Market Coordinators get the same credit. November and
+   December stack. The credit is a one-time amount: pace does not project it. */
+var MILES = [
+  { rev: 300000, bonus: 50000 }, { rev: 400000, bonus: 100000 },
+  { rev: 500000, bonus: 150000 }, { rev: 600000, bonus: 200000 },
+  { rev: 700000, bonus: 250000 }, { rev: 800000, bonus: 300000 },
+  { rev: 900000, bonus: 350000 }, { rev: 1000000, bonus: 400000 }
+];
+var BONUS_MONTHS = [
+  { key: 'nov', label: 'November', short: 'Nov', s: '2026-11-01', e: '2026-11-30' },
+  { key: 'dec', label: 'December', short: 'Dec', s: '2026-12-01', e: '2026-12-31' }
+];
+var BONUS_TEAMS = ['Southern Utah', 'Northern Utah', 'Eastern Idaho'];
+function tierOf(rev) { var t = -1; for (var i = 0; i < MILES.length; i++) if (rev >= MILES[i].rev) t = i; return t; }
+function bonusOf(rev) { var t = tierOf(rev); return t >= 0 ? MILES[t].bonus : 0; }
+function nameKeys(n) { var w = String(n || '').toLowerCase().split(/\s+/).filter(Boolean); return [norm(n), w.length > 2 ? norm(w[0] + w[w.length - 1]) : '']; }
+function regionMap(ro) {
+  var m = {}; if (!ro || !ro.roster) return null;
+  ro.roster.forEach(function (e) {
+    var t = TEAM_MERGE[e.team] || e.team; if (!t) return;
+    nameKeys(e.name).forEach(function (k) { if (k && !(k in m)) m[k] = t; });
+  });
+  return m;
+}
+function regionOf(name, fallback) {
+  var m = S.regions; if (m) { var ks = nameKeys(name); for (var i = 0; i < ks.length; i++) if (ks[i] && m[ks[i]]) return { team: m[ks[i]], src: 'odoo' }; }
+  return { team: fallback, src: 'deals' };
+}
+
 /* ---------- derive ---------- */
 var D = {};
 function derive() {
@@ -451,6 +496,19 @@ function derive() {
   D.time = { total: total, elapsed: elapsed, left: left, pct: elapsed / total * 100 };
   var d30 = addDays(t, -30);
 
+  /* office revenue and tier for each bonus month, and who set or closed a deal that month */
+  D.offices = {}; var active = {};
+  BONUS_MONTHS.forEach(function (m) {
+    var o = {}; BONUS_TEAMS.forEach(function (x) { o[x] = { rev: 0, n: 0 }; });
+    deals.forEach(function (d) {
+      if (d.date < m.s || d.date > m.e) return;
+      if (o[d.team]) { o[d.team].rev += d.rev; o[d.team].n++; }
+      [d.closer, d.setter].forEach(function (nm) { if (nm) (active[norm(nm)] || (active[norm(nm)] = {}))[m.key] = true; });
+    });
+    BONUS_TEAMS.forEach(function (x) { o[x].tier = tierOf(o[x].rev); o[x].bonus = bonusOf(o[x].rev); });
+    D.offices[m.key] = o;
+  });
+
   function build(role) {
     var reps = {};
     deals.forEach(function (d) {
@@ -459,12 +517,12 @@ function derive() {
       if (!name) return;
       var self = d.closer && d.setter && norm(d.closer) === norm(d.setter);
       var k = norm(name);
-      var r = reps[k] || (reps[k] = { key: k, name: name, teams: {}, accounts: [], rev: 0, selfRev: 0, selfN: 0, comp: 0, last30: 0, lastSale: '' });
+      var r = reps[k] || (reps[k] = { key: k, name: name, teams: {}, accounts: [], rev: 0, selfRev: 0, selfN: 0, sales: 0, comp: 0, last30: 0, lastSale: '' });
       r.accounts.push(d);
       r.teams[d.team] = (r.teams[d.team] || 0) + 1;
       r.rev += d.rev;
       if (isDir && self) { r.selfRev += d.rev; r.selfN++; }
-      r.comp += isDir && self ? d.rev * 2 : d.rev;
+      r.sales += isDir && self ? d.rev * 2 : d.rev;
       if (d.date >= d30) r.last30 += isDir && self ? d.rev * 2 : d.rev;
       if (d.date > r.lastSale) r.lastSale = d.date;
     });
@@ -473,8 +531,15 @@ function derive() {
       var r = reps[k];
       var best = '', bn = 0; Object.keys(r.teams).forEach(function (x) { if (r.teams[x] > bn) { bn = r.teams[x]; best = x; } }); r.team = best;
       r.accounts.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-      r.perDay = r.comp / D.time.elapsed;
-      r.projected = r.perDay * D.time.total;
+      var reg = regionOf(r.name, r.team); r.office = reg.team; r.officeSrc = reg.src;
+      r.bonusBy = BONUS_MONTHS.map(function (m) {
+        var o = D.offices[m.key][r.office], sold = !!(active[k] && active[k][m.key]);
+        return { m: m, office: r.office, sold: sold, tier: o ? o.tier : -1, amt: o && sold ? o.bonus : 0 };
+      });
+      r.bonus = r.bonusBy.reduce(function (a, b) { return a + b.amt; }, 0);
+      r.comp = r.sales + r.bonus;
+      r.perDay = r.sales / D.time.elapsed;
+      r.projected = r.perDay * D.time.total + r.bonus;
       r.pct1 = pct(r.comp, T[0]); r.pct2 = pct(r.comp, T[1]);
       r.need1 = D.time.left > 0 ? Math.max(0, T[0] - r.comp) / D.time.left : 0;
       r.need2 = D.time.left > 0 ? Math.max(0, T[1] - r.comp) / D.time.left : 0;
@@ -527,14 +592,15 @@ function render() {
 
   var over = list.filter(function (r) { return r.comp >= T[0]; }).length;
   var head = '<div class="teamhead"><div style="flex:1 1 420px;min-width:0"><div class="name">' + roleName + '</div><div class="tiny muted" style="margin-top:8px">' +
-    (isDir ? 'Contract value on Won accounts the rep closed, Apr 17 to Dec 31. Self-generated accounts count twice. Cancelled jobs drop out the day they cancel.' : 'Contract value on Won accounts the rep set, Apr 17 to Dec 31. Counted once.') + '</div></div>' +
+    (isDir ? 'Contract value on Won accounts the rep closed, Apr 17 to Dec 31. Self-generated accounts count twice. Cancelled jobs drop out the day they cancel.' : 'Contract value on Won accounts the rep set, Apr 17 to Dec 31. Counted once.') +
+    ' Plus the team bonus: when a rep\'s office hits a revenue milestone in November or December, the rep gets the bonus for that month if they set or closed a Won deal in it.</div></div>' +
     '<div class="stats"><div class="stat"><div class="v">' + (lead ? moneyK(lead.comp) : '—') + '</div><div class="l">Leader</div></div><div class="stat"><div class="v">' + over + '</div><div class="l">At Target 1</div></div><div class="stat"><div class="v">' + list.length + '</div><div class="l">In the running</div></div></div></div>';
 
   var colors = ['var(--accent)', 'var(--ink)', 'var(--gray3)'];
   var podium = '<div class="podium">' + list.slice(0, 3).map(function (r, i) {
     var gap = i === 0 ? (list[1] ? 'leads by ' + moneyK(r.comp - list[1].comp) : 'leads') : moneyK(list[0].comp - r.comp) + ' behind #1';
     return '<div class="card pad pod" style="border-top-color:' + colors[i] + '" onclick="openRep(\'' + r.key + '\')"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="who">#' + r.rank + ' ' + esc(r.name) + '</div>' + pacePill(r.pace) + '</div>' +
-      '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><span class="amt">' + moneyK(r.comp) + '</span><span class="tiny muted">' + esc(r.team) + '</span></div>' +
+      '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><span class="amt">' + moneyK(r.comp) + '</span><span class="tiny muted">' + esc(r.office) + (r.bonus ? ' · incl. ' + moneyK(r.bonus) + ' team bonus' : '') + '</span></div>' +
       '<div class="track"><div style="width:' + Math.min(100, r.pct1).toFixed(1) + '%;background:' + colors[i] + '"></div></div>' +
       '<div class="tiny muted" style="display:flex;justify-content:space-between"><span>' + Math.round(r.pct1) + '% of ' + moneyK(T[0]) + '</span><span>' + gap + '</span></div></div>';
   }).join('') + '</div>';
@@ -550,26 +616,27 @@ function renderTable() {
   var q = norm(S.q);
   var rows = q ? list.filter(function (r) { return norm(r.name).indexOf(q) >= 0 || norm(r.team).indexOf(q) >= 0; }) : list;
   var LIMIT = 15, shown = (S.showAll || q) ? rows : rows.slice(0, LIMIT);
-  var th = '<tr><th>#</th><th class="l">' + one + '</th><th class="l">Team</th><th>Accounts</th><th>Revenue</th>' + (isDir ? '<th>Self-gen (×2)</th><th>Competition value</th>' : '') + '<th>To Target 1</th><th>Target 2</th><th>Pace</th><th>Last 30 days</th><th>Needs / day</th><th>Last sale</th></tr>';
+  var th = '<tr><th>#</th><th class="l">' + one + '</th><th class="l">Team</th><th>Accounts</th><th>Revenue</th>' + (isDir ? '<th>Self-gen (×2)</th>' : '') + '<th>Team bonus</th><th>Tahiti total</th><th>To Target 1</th><th>Target 2</th><th>Pace</th><th>Last 30 days</th><th>Needs / day</th><th>Last sale</th></tr>';
   if (isPhone()) {
     var prows = shown.map(function (r) {
       return '<button type="button" class="prow" onclick="openRep(\'' + r.key + '\')"><div class="rk' + (r.rank <= 3 ? ' top' : '') + '">' + r.rank + '</div><div class="body"><div class="t"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</span><span style="margin-left:auto;font-family:\'Roboto Condensed\',sans-serif;font-weight:700;font-size:14px;flex-shrink:0">' + money(r.comp) + '</span></div>' +
         '<div class="ptrack"><div style="width:' + Math.min(100, pct(r.comp, T[1])).toFixed(1) + '%' + (r.comp >= T[0] ? ';background:var(--ink)' : '') + '"></div></div>' +
-        '<div class="s" style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>' + esc(r.team) + ' · ' + r.accounts.length + ' accts · ' + Math.round(r.pct1) + '% of T1' + (isDir && r.selfN ? ' · ' + r.selfN + ' self-gen ×2' : '') + '</span>' + pacePill(r.pace) + '</div></div></button>';
+        '<div class="s" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:4px"><span style="min-width:0;white-space:normal">' + esc(r.office) + ' · ' + r.accounts.length + ' accts · ' + Math.round(r.pct1) + '% of T1' + (isDir && r.selfN ? ' · ' + r.selfN + ' self-gen ×2' : '') + (r.bonus ? ' · +' + moneyK(r.bonus) + ' bonus' : '') + '</span><span style="flex-shrink:0">' + pacePill(r.pace) + '</span>' + '</div></div></button>';
     }).join('');
     document.getElementById('tableCard').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:4px"><div style="font-size:13px;font-weight:600">Standings</div><div class="tiny muted">' + (isDir ? 'self-gen counts twice' : 'counted once') + '</div></div>' + (prows || '<div class="empty">No one matches.</div>') +
       '<div class="tiny muted" style="display:flex;justify-content:space-between;gap:8px;padding:10px 0 8px"><span>Showing ' + shown.length + ' of ' + rows.length + '</span>' + (!q && rows.length > LIMIT ? '<a href="#" onclick="S.showAll=!S.showAll;renderTable();return false" style="color:var(--accent);font-weight:600">' + (S.showAll ? 'Show top ' + LIMIT : 'Show all') + '</a>' : '') + '</div>';
     return;
   }
   var body = shown.map(function (r) {
-    return '<tr class="click' + (r.rank <= 3 ? ' bold' : '') + '" onclick="openRep(\'' + r.key + '\')"><td class="muted" style="width:24px">' + r.rank + '</td><td class="l">' + esc(r.name) + '</td><td class="l">' + esc(r.team) + '</td><td class="num">' + r.accounts.length + '</td><td class="num">' + money(r.rev) + '</td>' +
-      (isDir ? '<td class="num">' + (r.selfN ? money(r.selfRev) + ' → ' + money(r.selfRev * 2) : '—') + '</td><td class="num" style="font-weight:700">' + money(r.comp) + '</td>' : '') +
+    return '<tr class="click' + (r.rank <= 3 ? ' bold' : '') + '" onclick="openRep(\'' + r.key + '\')"><td class="muted" style="width:24px">' + r.rank + '</td><td class="l">' + esc(r.name) + '</td><td class="l">' + esc(r.office) + '</td><td class="num">' + r.accounts.length + '</td><td class="num">' + money(r.rev) + '</td>' +
+      (isDir ? '<td class="num">' + (r.selfN ? money(r.selfRev) + ' → ' + money(r.selfRev * 2) : '—') + '</td>' : '') +
+      '<td class="num">' + (r.bonus ? '+' + money(r.bonus) : '—') + '</td><td class="num" style="font-weight:700">' + money(r.comp) + '</td>' +
       '<td>' + bar(r, T) + '</td><td class="num">' + Math.round(r.pct2) + '%</td><td>' + pacePill(r.pace) + '</td><td class="num">' + (r.last30 ? moneyK(r.last30) : '—') + '</td><td class="num">' + (r.comp >= T[1] ? '—' : moneyK(r.comp >= T[0] ? r.need2 : r.need1)) + '</td><td>' + esc(dshort(r.lastSale)) + '</td></tr>';
   }).join('');
   var foot = '<div class="tiny muted" style="padding:10px 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Showing ' + shown.length + ' of ' + rows.length + ' ' + one.toLowerCase() + 's' + (q ? ' matching "' + esc(S.q) + '"' : '') + '</span>' +
     (!q && rows.length > LIMIT ? '<a href="#" onclick="S.showAll=!S.showAll;renderTable();return false" style="color:var(--accent)">' + (S.showAll ? 'Show top ' + LIMIT : 'Show all') + '</a>' : '') + '</div>';
-  document.getElementById('tableCard').innerHTML = '<div class="cardhead" style="padding-bottom:8px"><div class="t">' + one + ' standings</div><div class="tiny muted">Pace projects the current daily rate to Dec 31: Ahead reaches Target 2, On pace reaches Target 1. Needs / day is to the next target. Click a rep for the pathway and accounts.</div></div>' +
-    '<div class="tablebox"><table><thead>' + th + '</thead><tbody>' + (body || '<tr><td colspan="13" class="empty">No one matches.</td></tr>') + '</tbody></table></div>' + foot;
+  document.getElementById('tableCard').innerHTML = '<div class="cardhead" style="padding-bottom:8px"><div class="t">' + one + ' standings</div><div class="tiny muted">Tahiti total is own sales plus the team bonus. Pace projects the current daily sales rate to Dec 31 and adds the team bonus once: Ahead reaches Target 2, On pace reaches Target 1. Needs / day is to the next target. Click a rep for the pathway and accounts.</div></div>' +
+    '<div class="tablebox"><table><thead>' + th + '</thead><tbody>' + (body || '<tr><td colspan="15" class="empty">No one matches.</td></tr>') + '</tbody></table></div>' + foot;
 }
 
 /* ---------- rep drawer ---------- */
@@ -579,13 +646,26 @@ function openRep(key) {
   var one = isDir ? 'Market Director' : 'Market Coordinator';
   var tm = D.time, weeksIn = tm.elapsed / 7, weeksLeft = tm.left / 7;
   var header = '<div style="display:flex;align-items:center;gap:12px"><button class="iconbtn" aria-label="Close" onclick="closeRep()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button><div class="tiny muted">Tahiti › ' + esc(one + 's') + '</div></div>' +
-    '<div class="teamhead"><div style="display:flex;align-items:center;gap:14px;flex:1 1 300px;min-width:0"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="min-width:0"><div class="name" style="font-size:32px">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:6px">' + esc(one + ' · ' + r.team) + '</div></div></div>' +
-    '<div class="stats"><div class="stat"><div class="v">#' + r.rank + '</div><div class="l">Rank</div></div><div class="stat"><div class="v">' + moneyK(r.comp) + '</div><div class="l">Competition value</div></div><div class="stat"><div style="margin-top:6px">' + pacePill(r.pace) + '</div><div class="l">Pace</div></div></div></div>';
+    '<div class="teamhead"><div style="display:flex;align-items:center;gap:14px;flex:1 1 300px;min-width:0"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="min-width:0"><div class="name" style="font-size:32px">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:6px">' + esc(one + ' · ' + r.office) + '</div></div></div>' +
+    '<div class="stats"><div class="stat"><div class="v">#' + r.rank + '</div><div class="l">Rank</div></div><div class="stat"><div class="v">' + moneyK(r.comp) + '</div><div class="l">Tahiti total</div></div><div class="stat"><div style="margin-top:6px">' + pacePill(r.pace) + '</div><div class="l">Pace</div></div></div></div>';
   var kp = '<div class="grid4">' +
     '<div class="card pad kpi"><div class="lbl">Revenue</div><div class="v">' + money(r.rev) + '</div><div class="row"><span>' + r.accounts.length + ' accounts</span></div></div>' +
     (isDir ? '<div class="card pad kpi"><div class="lbl">Self-gen, counted twice</div><div class="v">' + money(r.selfRev * 2) + '</div><div class="row"><span>' + r.selfN + ' accounts, ' + money(r.selfRev) + ' raw</span></div></div>' : '<div class="card pad kpi"><div class="lbl">Last 30 days</div><div class="v">' + money(r.last30) + '</div><div class="row"><span>set since ' + dshort(addDays(today(), -30)) + '</span></div></div>') +
     '<div class="card pad kpi"><div class="lbl">Per week</div><div class="v">' + moneyK(r.perDay * 7) + '</div><div class="row"><span>' + Math.round(weeksIn) + ' weeks in · ' + Math.round(weeksLeft) + ' left</span></div></div>' +
-    '<div class="card pad kpi"><div class="lbl">Projected by Dec 31</div><div class="v">' + moneyK(r.projected) + '</div><div class="row"><span>at the current pace</span></div></div></div>';
+    '<div class="card pad kpi"><div class="lbl">Projected by Dec 31</div><div class="v">' + moneyK(r.projected) + '</div><div class="row"><span>at the current pace' + (r.bonus ? ', with the team bonus' : '') + '</span></div></div></div>';
+  var bonusCard = '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="cardhead"><div class="t">Tahiti total</div><div class="tiny muted">Main office: ' + esc(r.office || '—') + (r.officeSrc === 'odoo' ? ' (Odoo region)' : ' (most deals; no Odoo region found)') + '</div></div>' +
+    '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:\'Roboto Condensed\',sans-serif;font-weight:800;font-size:20px">' +
+      '<span>' + money(r.sales) + '</span><span class="tiny muted" style="font-family:inherit;font-weight:400">own sales</span><span class="muted">+</span>' +
+      '<span>' + money(r.bonus) + '</span><span class="tiny muted" style="font-family:inherit;font-weight:400">team bonus</span><span class="muted">=</span>' +
+      '<span style="color:var(--accent)">' + money(r.comp) + '</span></div>' +
+    r.bonusBy.map(function (b) {
+      var o = D.offices[b.m.key][b.office];
+      var why = !o ? 'Not one of the three offices in the team bonus.' :
+        b.tier < 0 ? esc(b.office) + ' at ' + moneyK(o.rev) + ': no milestone yet' + (b.sold ? '' : '; no deal set or closed yet') + '.' :
+        b.sold ? esc(b.office) + ' hit ' + moneyK(MILES[b.tier].rev) + ' (' + moneyK(o.rev) + ').' :
+        esc(b.office) + ' hit ' + moneyK(MILES[b.tier].rev) + ', but no deal set or closed this month.';
+      return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--line2)"><div><div style="font-size:13px;font-weight:600">' + b.m.label + '</div><div class="tiny muted" style="margin-top:2px">' + why + '</div></div><div class="cond" style="font-size:16px;white-space:nowrap">' + (b.amt ? '+' + money(b.amt) : '—') + '</div></div>';
+    }).join('') + '</div>';
   function goal(label, amt) {
     var hit = r.comp >= amt, need = Math.max(0, amt - r.comp), perWeek = weeksLeft > 0 ? need / weeksLeft : 0;
     var hitDate = ''; if (!hit && r.perDay > 0) { var days = need / r.perDay; var d = new Date(); d.setDate(d.getDate() + Math.ceil(days)); hitDate = fmtD(d) <= COMP_END ? 'reaches it around ' + dshort(fmtD(d)) + ' at this pace' : 'not at this pace: needs ' + moneyK(perWeek - r.perDay * 7) + ' more a week'; }
@@ -597,14 +677,14 @@ function openRep(key) {
     r.accounts.map(function (d) {
       var self = d.closer && d.setter && norm(d.closer) === norm(d.setter);
       return '<tr><td class="l">' + esc(d.name) + '</td><td class="l">' + esc(dshort(d.date)) + '</td><td class="l">' + esc(d.team) + '</td><td class="l">' + (self ? '<span class="pill role-s">Self-gen</span>' : esc(isDir ? d.setter : d.closer)) + '</td><td class="l">' + esc(d.stage) + '</td><td class="num">' + money(d.rev) + '</td>' + (isDir ? '<td class="num">' + money(self ? d.rev * 2 : d.rev) + '</td>' : '') + '<td class="l"><a href="' + S.odooBase + d.id + '" target="_blank" rel="noopener" style="color:var(--accent)">open</a></td></tr>';
-    }).join('') + '<tr class="total"><td class="l">' + r.accounts.length + ' accounts</td><td></td><td></td><td></td><td></td><td class="num">' + money(r.rev) + '</td>' + (isDir ? '<td class="num">' + money(r.comp) + '</td>' : '') + '<td></td></tr></tbody></table></div></div>';
+    }).join('') + '<tr class="total"><td class="l">' + r.accounts.length + ' accounts</td><td></td><td></td><td></td><td></td><td class="num">' + money(r.rev) + '</td>' + (isDir ? '<td class="num">' + money(r.sales) + '</td>' : '') + '<td></td></tr></tbody></table></div></div>';
   if (isPhone()) {
-    header = '<div style="display:flex;align-items:center;gap:10px"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="flex:1;min-width:0"><div style="font-family:\'Roboto Condensed\',sans-serif;font-weight:800;font-size:22px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:4px">' + esc(one + ' · ' + r.team) + '</div></div><button class="iconbtn" aria-label="Close" onclick="closeRep()" style="background:var(--card);box-shadow:var(--shadow)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + pacePill(r.pace) + '<span class="pill role-c">#' + r.rank + ' of ' + D[role].length + '</span><span class="tiny muted">' + moneyK(r.comp) + ' competition value</span></div>';
+    header = '<div style="display:flex;align-items:center;gap:10px"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="flex:1;min-width:0"><div style="font-family:\'Roboto Condensed\',sans-serif;font-weight:800;font-size:22px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:4px">' + esc(one + ' · ' + r.office) + '</div></div><button class="iconbtn" aria-label="Close" onclick="closeRep()" style="background:var(--card);box-shadow:var(--shadow)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + pacePill(r.pace) + '<span class="pill role-c">#' + r.rank + ' of ' + D[role].length + '</span><span class="tiny muted">' + moneyK(r.comp) + ' Tahiti total' + (r.bonus ? ' · incl. ' + moneyK(r.bonus) + ' team bonus' : '') + '</span></div>';
     acc = '<div class="card" style="padding:12px 14px 4px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:6px"><div style="font-size:13px;font-weight:600">Accounts <span class="muted" style="font-weight:400">' + (isDir ? 'closed' : 'set') + '</span></div><span class="tiny muted">' + r.accounts.length + ' · ' + money(r.rev) + '</span></div>' +
       r.accounts.map(function (d) { var self = d.closer && d.setter && norm(d.closer) === norm(d.setter); return '<a class="prow" href="' + S.odooBase + d.id + '" target="_blank" rel="noopener"><div class="body"><div class="t">' + esc(d.name) + '</div><div class="s">' + esc(dshort(d.date) + ' · ' + d.team + ' · ' + (self ? 'self-gen ×2' : (isDir ? 'set by ' + d.setter : 'closed by ' + d.closer))) + '</div></div><div class="val"><div class="n">' + money(isDir && self ? d.rev * 2 : d.rev) + '</div></div></a>'; }).join('') + '</div>';
-    document.getElementById('drawer').innerHTML = header + kp + path + acc;
-  } else document.getElementById('drawer').innerHTML = header + kp + path + acc;
+    document.getElementById('drawer').innerHTML = header + kp + bonusCard + path + acc;
+  } else document.getElementById('drawer').innerHTML = header + kp + bonusCard + path + acc;
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawerBg').classList.add('show');
   document.body.style.overflow = 'hidden';
 }
@@ -627,18 +707,6 @@ function renderRTT() {
     }
   });
 
-  var MILES = [
-    {rev: 300000, bonus: 50000}, {rev: 400000, bonus: 100000},
-    {rev: 500000, bonus: 150000}, {rev: 600000, bonus: 200000},
-    {rev: 700000, bonus: 250000}, {rev: 800000, bonus: 300000},
-    {rev: 900000, bonus: 350000}, {rev: 1000000, bonus: 400000}
-  ];
-  function getBonus(rev) {
-    var b = 0;
-    for (var i = 0; i < MILES.length; i++) { if (rev >= MILES[i].rev) b = MILES[i].bonus; }
-    return b;
-  }
-
   var MAIN_TEAMS = ['Southern Utah', 'Northern Utah', 'Eastern Idaho'];
   var WARS = [
     {name: 'Southern Utah', target: 343199},
@@ -657,19 +725,25 @@ function renderRTT() {
   }
 
   var bonusRowsHtml = '';
-  for (var bi = 0; bi < MAIN_TEAMS.length; bi++) {
-    var bt = MAIN_TEAMS[bi];
-    var brev = novByTeam[bt] || 0;
-    var bbonus = getBonus(brev);
-    var bpct = Math.min(100, brev / MILES[MILES.length - 1].rev * 100);
-    var bpillSty = bbonus > 0 ? 'background:var(--g2-bg);color:var(--g2-fg)' : 'background:var(--gray);color:var(--muted)';
-    var bpillTxt = bbonus > 0 ? '+$' + (bbonus / 1000) + 'K' : 'No bonus yet';
-    bonusRowsHtml += '<div class="rtt-trow">' +
-      '<div class="rtt-tnm">' + esc(bt) + '</div>' +
-      '<div class="rtt-trk"><div class="rtt-fill" style="width:' + bpct.toFixed(1) + '%;background:var(--accent)"></div></div>' +
-      '<div class="rtt-trev">' + moneyK(brev) + '</div>' +
-      '<div class="rtt-tpill" style="' + bpillSty + '">' + bpillTxt + '</div>' +
-    '</div>';
+  for (var bi = 0; bi < BONUS_TEAMS.length; bi++) {
+    var bt = BONUS_TEAMS[bi], btot = 0, sub = '';
+    BONUS_MONTHS.forEach(function (m) {
+      var o = D.offices[m.key][bt], started = today() >= m.s;
+      btot += o.bonus;
+      var bpct = Math.min(100, o.rev / MILES[MILES.length - 1].rev * 100);
+      var bpillSty = o.bonus > 0 ? 'background:var(--g2-bg);color:var(--g2-fg)' : 'background:var(--gray);color:var(--muted)';
+      var bpillTxt = o.bonus > 0 ? '+' + moneyK(o.bonus) : started ? 'No bonus yet' : 'Starts Dec 1';
+      sub += '<div class="rtt-trow rtt-mrow">' +
+        '<div class="rtt-tnm muted" style="font-weight:500">' + m.short + '</div>' +
+        '<div class="rtt-trk"><div class="rtt-fill" style="width:' + bpct.toFixed(1) + '%;background:var(--accent)"></div></div>' +
+        '<div class="rtt-trev">' + moneyK(o.rev) + '</div>' +
+        '<div class="rtt-tpill" style="' + bpillSty + '">' + bpillTxt + '</div>' +
+      '</div>';
+    });
+    bonusRowsHtml += '<div class="rtt-team">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="font-size:13px;font-weight:700">' + esc(bt) + '</div>' +
+      '<div class="tiny muted">Total credit <span class="cond" style="font-size:15px;color:' + (btot ? 'var(--g2-fg)' : 'var(--muted)') + '">' + (btot ? '+' + moneyK(btot) : '$0') + '</span></div></div>' +
+      sub + '</div>';
   }
 
   var bonusBlock = '<div>' +
@@ -677,7 +751,7 @@ function renderRTT() {
     '<div class="card">' +
       '<div style="padding:14px 18px 12px;border-bottom:1px solid var(--line2)">' +
         '<div class="cardhead"><div class="t">Monthly bonus unlocks when the team hits a milestone</div></div>' +
-        '<div class="tiny muted" style="margin-top:3px">Bonus qualifying credit is added per month. Can stack across November and December.</div>' +
+        '<div class="tiny muted" style="margin-top:3px">Each month counts on its own and the two stack. Every rep in the office who set or closed a Won deal that month gets the credit toward their Tahiti total.</div>' +
       '</div>' +
       '<div class="mil-grid">' + milHtml + '</div>' +
       '<div style="padding:10px 18px 4px">' + bonusRowsHtml + '</div>' +
@@ -792,46 +866,39 @@ function rttDrwHdr(title, sub) {
 }
 
 function rttBonusContent() {
-  var NOV_S = '2026-11-01', NOV_E = '2026-11-30';
-  var MILES = [{rev:300000,bonus:50000},{rev:400000,bonus:100000},{rev:500000,bonus:150000},{rev:600000,bonus:200000},{rev:700000,bonus:250000},{rev:800000,bonus:300000},{rev:900000,bonus:350000},{rev:1000000,bonus:400000}];
-  var MAIN_TEAMS = ['Southern Utah','Northern Utah','Eastern Idaho'];
-  function getB(r){var b=0;for(var i=0;i<MILES.length;i++){if(r>=MILES[i].rev)b=MILES[i].bonus;}return b;}
-  var teamRevs={},teamReps={};
-  MAIN_TEAMS.forEach(function(t){teamRevs[t]=0;teamReps[t]={};});
-  (S.data.deals||[]).forEach(function(d){
-    var date=d.date_deadline||d.date_closed||'';
-    if(date<NOV_S||date>NOV_E)return;
-    var t=d.office||'';if(teamRevs[t]===undefined)return;
-    teamRevs[t]+=(d.rev||0);
-    var c=(d.closer||'').trim();if(c)teamReps[t][c]=(teamReps[t][c]||0)+(d.rev||0);
+  /* who gets each office's credit: reps whose Odoo region is that office and who set
+     or closed a Won deal that month, from both lists (a rep on both counts once here) */
+  var people = {};
+  ['directors', 'coordinators'].forEach(function (role) {
+    (D[role] || []).forEach(function (r) { if (!people[r.key]) people[r.key] = r; });
   });
-  var cards='';
-  MAIN_TEAMS.forEach(function(tname){
-    var rev=teamRevs[tname],bonus=getB(rev);
-    var tierIdx=-1;for(var i=MILES.length-1;i>=0;i--){if(rev>=MILES[i].rev){tierIdx=i;break;}}
-    var tierStr=tierIdx>=0?'Tier '+(tierIdx+1)+' · +$'+(bonus/1000)+'K':'No bonus yet';
-    var tierSty=tierIdx>=0?'background:var(--g2-bg);color:var(--g2-fg)':'background:var(--gray);color:var(--muted)';
-    var pctBar=Math.min(100,rev/MILES[MILES.length-1].rev*100);
-    var repList=Object.keys(teamReps[tname]).map(function(r){return{name:r,rev:teamReps[tname][r]};});
-    repList.sort(function(a,b){return b.rev-a.rev;});
-    var repRows=repList.map(function(r,i){
-      return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line2)">' +
-        '<span style="font-size:12px">#'+(i+1)+' '+esc(r.name)+'</span>' +
-        '<span class="cond" style="font-size:12px">'+moneyK(r.rev)+'</span></div>';
-    }).join('');
-    cards+='<div class="card pad" style="margin-bottom:12px">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">' +
-        '<div class="cond" style="font-size:17px">'+esc(tname)+'</div>' +
-        '<span class="pill" style="'+tierSty+'">'+tierStr+'</span>' +
-      '</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' +
-        '<div class="rtt-trk" style="flex:1"><div class="rtt-fill" style="width:'+pctBar.toFixed(1)+'%;background:var(--accent)"></div></div>' +
-        '<span class="cond" style="font-size:14px;width:60px;text-align:right">'+moneyK(rev)+'</span>' +
-      '</div>' +
-      (repList.length?'<div>'+repRows+'</div>':'<div class="tiny muted">No deals this month yet</div>') +
+  var cards = '';
+  BONUS_TEAMS.forEach(function (tname) {
+    var tot = 0, rows = '';
+    BONUS_MONTHS.forEach(function (m) {
+      var o = D.offices[m.key][tname]; tot += o.bonus;
+      var tierStr = o.tier >= 0 ? 'Tier ' + (o.tier + 1) + ' · +' + moneyK(o.bonus) : today() >= m.s ? 'No bonus yet' : 'Starts Dec 1';
+      var tierSty = o.tier >= 0 ? 'background:var(--g2-bg);color:var(--g2-fg)' : 'background:var(--gray);color:var(--muted)';
+      var next = o.tier < MILES.length - 1 ? MILES[o.tier + 1] : null;
+      var who = Object.keys(people).map(function (k) { return people[k]; }).filter(function (r) {
+        return r.office === tname && r.bonusBy.some(function (b) { return b.m.key === m.key && b.sold; });
+      }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+      rows += '<div style="padding:10px 0;border-top:1px solid var(--line2)">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-size:13px;font-weight:600">' + m.label + '</div><span class="pill" style="' + tierSty + '">' + tierStr + '</span></div>' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div class="rtt-trk" style="flex:1"><div class="rtt-fill" style="width:' + Math.min(100, o.rev / MILES[MILES.length - 1].rev * 100).toFixed(1) + '%;background:var(--accent)"></div></div><span class="cond" style="font-size:14px;width:60px;text-align:right">' + moneyK(o.rev) + '</span></div>' +
+        '<div class="tiny muted">' + o.n + ' Won deals' + (next ? ' · ' + moneyK(Math.max(0, next.rev - o.rev)) + ' to the +' + moneyK(next.bonus) + ' tier' : ' · top tier reached') + '</div>' +
+        (who.length ? '<div class="tiny muted" style="margin-top:6px">' + (o.bonus ? 'Credited, ' + who.length + ' reps: ' : 'Would be credited, ' + who.length + ' reps: ') + who.map(function (r) { return esc(r.name); }).join(', ') + '</div>' : '') +
+      '</div>';
+    });
+    cards += '<div class="card pad" style="margin-bottom:12px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">' +
+        '<div class="cond" style="font-size:17px">' + esc(tname) + '</div>' +
+        '<span class="pill" style="' + (tot ? 'background:var(--g2-bg);color:var(--g2-fg)' : 'background:var(--gray);color:var(--muted)') + '">Total credit per rep: ' + (tot ? '+' + moneyK(tot) : '$0') + '</span>' +
+      '</div>' + rows +
     '</div>';
   });
-  return rttDrwHdr('Team Revenue Bonus', 'November 2026 · per-team milestone progress') + cards;
+  return rttDrwHdr('Team Revenue Bonus', 'November and December 2026 · each month on its own, credits stack') +
+    '<div class="tiny muted" style="margin:-6px 0 14px">A rep gets a month\'s credit when their main office (Odoo region) reaches a milestone and they set or closed at least one Won deal that month. Northern California counts for Southern Utah.</div>' + cards;
 }
 
 function rttWarsContent() {
