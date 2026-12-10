@@ -50,6 +50,12 @@ REPS_ENABLED = os.environ.get("COMMISSIONS_REPS", "") == "1"
 
 # ── plan constants, kept in step with the page ───────────────────
 RATES   = {"closer": 0.09, "canvasser": 0.05, "hourly": 0.01}
+# The recruiting bonus is hidden from the ledger (Dec 2026): reps are not sent
+# their recruiting lines and the page leaves it out of every run and total.
+# Set True here and SHOW_RECRUIT in commissions-src/part2.js to bring it back.
+SHOW_RECRUIT = False
+_REC_NOTE = ", both levels of recruiting bonus and the " if SHOW_RECRUIT else " and the "
+
 RECRUIT = {"l1": {"self": 0.015, "closer": 0.0075, "setter": 0.0075},
            "l2": {"self": 0.005, "closer": 0.0025, "setter": 0.0025}}
 CUTOFF  = "2026-01-01"
@@ -721,7 +727,7 @@ def _note_for(ev):
         lines = ["Change order applied.",
                  "The contract value on this deal changed after commission had already been paid "
                  "on the old figure.",
-                 "The setter and closer commission, both levels of recruiting bonus and the "
+                 f"The setter and closer commission{_REC_NOTE}"
                  "manager override have been worked out again, and only the difference is being "
                  "paid or taken back. Pay runs that have already gone out are untouched."]
     elif k == "changeorder.decline":
@@ -765,7 +771,7 @@ def _note_for(ev):
                      f"The contract value on this job is unchanged - it is what the customer "
                      f"signed. What has changed is the figure commission is worked out from, "
                      f"which is now {word} lower.",
-                     "The setter and closer commission, both levels of recruiting bonus and the "
+                     f"The setter and closer commission{_REC_NOTE}"
                      "manager override all follow from that one figure, so none of them has to "
                      "be worked out separately. The closer's quarterly Vivid Adder payment drops "
                      "by the same amount.",
@@ -1324,7 +1330,7 @@ def scope_data(person, scope):
         "roster": {"source": _emp_source, "count": len(roster)},
         "recruiters": DATA.get("recruiters") if scope["role"] == "manager" else [],
         "adjustments": [a for a in (DATA.get("adjustments") or []) if a.get("who") in names],
-        "recruitLines": recruit_lines_for(scope["names"]),
+        "recruitLines": recruit_lines_for(scope["names"]) if SHOW_RECRUIT else [],
     }
 
 

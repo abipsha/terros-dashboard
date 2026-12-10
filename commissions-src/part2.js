@@ -10,6 +10,12 @@
 const LOGO = '<svg viewBox="0 0 1128 396" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vivid Windows"><g transform="translate(0,396) scale(0.1,-0.1)" fill="currentColor"><path d="M1152 3488 c-20 -20 -14 -57 17 -101 16 -23 32 -58 36 -77 7 -35 16 -57 71 -175 16 -33 38 -87 50 -120 35 -97 75 -189 91 -206 7 -9 16 -34 20 -55 3 -22 27 -84 53 -139 26 -55 55 -125 63 -155 9 -30 28 -70 42 -89 14 -19 25 -41 25 -48 0 -21 57 -170 96 -250 42 -86 65 -95 85 -35 6 20 20 48 30 61 11 13 24 42 29 65 6 22 21 64 34 91 60 126 86 186 86 198 0 6 14 39 30 72 16 33 30 66 30 74 0 8 11 33 24 55 13 23 29 60 35 84 7 23 23 58 36 78 13 19 27 49 30 67 8 37 44 126 86 212 42 87 89 201 89 217 0 7 14 33 30 57 33 49 38 91 14 115 -14 14 -84 16 -618 16 -455 0 -605 -3 -614 -12z"/><path d="M3125 3482 c-41 -26 -51 -40 -65 -92 -6 -25 -23 -64 -36 -87 -13 -23 -24 -48 -24 -56 0 -8 -13 -38 -29 -68 -15 -30 -31 -70 -35 -90 -4 -21 -15 -48 -25 -60 -19 -25 -65 -129 -83 -189 -5 -19 -23 -59 -39 -89 -16 -29 -29 -60 -29 -68 0 -8 -9 -32 -21 -55 -11 -22 -26 -59 -33 -82 -7 -22 -25 -59 -39 -80 -15 -21 -27 -45 -27 -54 0 -14 -49 -131 -96 -227 -13 -28 -24 -59 -24 -69 0 -10 -11 -39 -24 -65 -52 -98 -96 -198 -96 -217 0 -10 -10 -35 -21 -54 -28 -45 -77 -161 -94 -222 -7 -27 -24 -61 -38 -77 -13 -16 -28 -46 -31 -66 -4 -20 -18 -57 -32 -82 -13 -25 -24 -54 -24 -63 0 -10 -11 -34 -25 -54 -30 -44 -31 -62 -6 -76 29 -15 1072 -14 1106 2 14 6 25 14 25 17 0 3 0 523 1 1155 0 975 -2 1152 -14 1163 -24 24 -88 27 -122 5z"/><path d="M3974 3486 c-19 -14 -19 -39 -22 -1162 -2 -1018 -1 -1150 13 -1171 l15 -23 573 0 c432 0 576 3 585 12 17 17 15 42 -8 70 -10 14 -22 44 -26 67 -4 23 -17 58 -30 77 -26 37 -77 161 -88 210 -4 17 -18 47 -32 65 -13 19 -31 56 -39 83 -16 53 -36 98 -91 211 -19 39 -34 78 -34 89 0 10 -9 35 -19 55 -30 56 -88 193 -95 225 -4 17 -15 41 -25 55 -10 14 -26 50 -35 78 -10 29 -21 55 -26 58 -5 3 -16 31 -25 62 -9 32 -25 69 -36 84 -18 25 -55 117 -84 207 -8 24 -26 57 -40 74 -14 16 -25 39 -25 51 0 12 -11 45 -23 72 -13 28 -27 64 -31 80 -4 17 -18 46 -31 66 -13 20 -30 60 -39 89 -9 29 -20 58 -26 65 -6 7 -19 37 -29 66 -24 74 -62 99 -146 99 -37 0 -69 -6 -81 -14z"/><path d="M4940 3480 c-26 -26 -25 -42 3 -77 13 -15 33 -55 45 -88 50 -144 65 -181 82 -200 10 -11 24 -43 29 -70 6 -28 19 -68 30 -90 51 -105 81 -175 99 -225 25 -70 60 -155 82 -200 10 -19 23 -54 29 -78 7 -23 22 -59 34 -79 12 -21 29 -58 38 -83 50 -136 68 -180 95 -230 35 -65 57 -74 72 -30 6 17 20 43 31 58 11 15 28 52 39 82 57 157 71 191 90 215 11 14 24 40 28 58 8 40 55 156 89 221 14 27 25 59 25 70 0 12 10 37 21 56 24 39 72 148 100 229 10 30 23 59 29 66 14 17 69 152 85 207 7 27 25 62 39 79 33 39 36 103 7 119 -13 6 -222 10 -610 10 -578 0 -591 0 -611 -20z"/><path d="M6903 3481 c-38 -24 -49 -42 -63 -107 -6 -27 -17 -56 -25 -64 -16 -18 -70 -143 -92 -215 -9 -27 -26 -64 -39 -81 -13 -17 -24 -37 -24 -45 0 -8 -11 -38 -25 -67 -13 -28 -27 -68 -31 -86 -3 -19 -17 -50 -30 -68 -14 -18 -29 -51 -35 -73 -11 -40 -35 -98 -90 -210 -16 -33 -29 -66 -29 -74 0 -13 -37 -95 -86 -192 -13 -25 -28 -67 -34 -94 -6 -26 -21 -61 -35 -76 -13 -16 -26 -43 -30 -61 -4 -18 -15 -46 -25 -63 -10 -16 -23 -50 -30 -75 -6 -25 -20 -57 -31 -72 -18 -26 -55 -116 -85 -208 -8 -24 -25 -60 -38 -80 -13 -19 -27 -51 -31 -70 -4 -19 -18 -55 -31 -80 -13 -25 -24 -52 -24 -60 0 -9 -11 -31 -25 -50 -29 -40 -30 -44 -9 -64 14 -14 78 -16 557 -16 475 0 545 2 565 16 l22 15 0 1148 c0 1120 0 1148 -19 1165 -30 27 -90 31 -128 7z"/><path d="M7754 3486 c-19 -14 -19 -39 -22 -1162 -2 -1018 -1 -1150 13 -1171 15 -23 16 -23 235 -23 215 0 219 0 234 22 14 20 16 147 16 1165 0 1130 0 1143 -20 1163 -19 19 -33 20 -228 20 -164 0 -212 -3 -228 -14z"/><path d="M9973 3490 c-44 -18 -26 -48 38 -69 77 -25 183 -86 314 -180 75 -54 235 -236 235 -267 0 -7 12 -26 26 -43 24 -29 46 -80 96 -223 11 -32 24 -58 29 -58 25 0 29 56 29 429 l0 390 -22 15 c-19 14 -71 16 -373 15 -192 0 -360 -4 -372 -9z"/><path d="M366 3424 c-3 -9 -6 -521 -6 -1138 0 -1075 1 -1124 18 -1139 17 -15 66 -17 494 -17 547 0 519 -5 474 83 -14 29 -26 61 -26 72 0 11 -10 36 -21 55 -23 37 -70 145 -96 220 -9 25 -22 53 -31 62 -13 16 -36 73 -86 213 -11 34 -31 74 -43 89 -13 16 -23 38 -23 50 0 12 -9 39 -20 61 -11 21 -25 54 -31 73 -6 19 -24 59 -40 89 -16 30 -29 62 -29 70 0 14 -32 88 -91 208 -16 33 -29 69 -29 80 0 11 -10 36 -22 55 -28 45 -64 129 -89 205 -10 33 -27 71 -38 86 -11 14 -25 46 -31 70 -7 24 -23 64 -36 89 -13 25 -24 51 -24 58 0 7 -14 39 -30 70 -17 31 -44 95 -62 142 -17 47 -36 91 -41 98 -13 17 -34 15 -41 -4z"/><path d="M8942 2983 l-23 -18 0 -644 c0 -567 2 -646 16 -667 l15 -24 230 0 c201 0 235 2 277 19 26 10 78 23 116 29 105 17 183 59 290 160 16 15 35 39 43 55 8 15 19 27 24 27 5 0 25 33 44 73 51 104 69 255 51 429 -19 177 -55 257 -168 369 -98 97 -162 136 -246 150 -32 5 -80 19 -107 31 -45 21 -67 23 -294 26 -227 4 -247 3 -268 -15z"/><path d="M10695 1958 c-84 -246 -162 -377 -297 -503 -101 -94 -146 -127 -223 -166 -40 -19 -84 -45 -99 -57 -16 -12 -44 -24 -65 -28 -43 -8 -91 -31 -91 -44 0 -26 53 -30 414 -30 327 0 377 2 390 16 14 13 16 64 16 404 0 214 -3 395 -6 404 -7 19 -33 21 -39 4z"/><path d="M5227 522 c-15 -16 -17 -50 -17 -270 l0 -252 159 0 c148 0 159 1 164 19 2 11 27 30 53 43 33 15 60 39 84 73 34 48 35 50 32 140 -2 86 -4 92 -40 144 -27 40 -53 63 -97 87 -59 33 -62 33 -191 34 -114 0 -133 -2 -147 -18z m328 -97 c31 -27 60 -56 66 -66 5 -10 9 -50 9 -90 l0 -73 -55 -53 c-30 -30 -65 -57 -78 -62 -12 -4 -60 -7 -107 -7 -111 1 -110 0 -110 210 0 201 -4 195 125 191 l94 -2 56 -48z"/><path d="M6175 526 c-48 -21 -89 -61 -135 -131 -40 -62 -42 -68 -38 -127 4 -61 11 -77 72 -164 8 -12 35 -31 60 -43 32 -15 46 -27 46 -41 0 -19 7 -20 109 -20 99 0 109 2 114 19 2 11 23 29 45 40 83 43 108 96 106 236 -1 90 -14 123 -66 171 -67 63 -97 74 -194 74 -51 -1 -102 -6 -119 -14z m236 -90 c59 -53 73 -81 73 -146 0 -98 -10 -123 -65 -170 -48 -40 -56 -43 -123 -48 -68 -4 -73 -3 -110 27 -21 17 -43 31 -48 31 -13 0 -44 78 -52 132 -9 59 18 117 77 168 51 45 54 45 136 45 65 0 70 -2 112 -39z"/><path d="M7999 509 c-24 -17 -50 -38 -56 -47 -13 -16 -18 -98 -7 -126 11 -28 136 -94 192 -102 43 -5 58 -13 87 -46 38 -41 38 -51 -5 -96 -18 -19 -31 -22 -104 -22 -68 0 -88 4 -109 20 -14 11 -32 20 -41 20 -22 0 -20 -37 3 -49 10 -6 22 -22 25 -36 6 -25 6 -25 126 -25 98 0 120 3 120 14 0 8 23 37 50 64 53 53 60 73 33 112 -52 79 -124 120 -209 120 -25 0 -39 8 -63 37 -39 47 -39 63 -1 103 l30 32 93 -3 c89 -4 92 -3 95 18 5 32 -30 43 -132 43 -77 0 -86 -2 -127 -31z"/><path d="M2816 517 c-16 -12 -16 -17 4 -87 12 -41 32 -112 44 -158 13 -46 33 -93 44 -105 14 -14 25 -48 33 -95 l12 -72 47 0 47 0 10 74 c7 46 19 84 32 102 12 16 29 58 39 94 13 50 23 68 44 80 24 13 29 13 42 0 9 -8 20 -46 25 -84 5 -37 17 -76 25 -85 9 -10 24 -54 33 -99 l17 -82 46 0 46 0 12 59 c7 32 21 70 33 85 11 14 27 58 35 98 8 40 22 83 30 96 8 13 19 47 25 75 5 29 12 64 15 80 6 25 4 27 -24 27 -38 0 -47 -15 -56 -91 -5 -36 -16 -69 -31 -89 -13 -18 -27 -47 -30 -64 -4 -17 -11 -46 -17 -64 -9 -30 -13 -33 -36 -27 -42 10 -50 23 -57 83 -3 31 -20 87 -36 123 -16 36 -29 75 -29 87 0 46 -61 69 -93 34 -9 -9 -21 -40 -27 -67 -6 -27 -18 -57 -27 -67 -22 -24 -42 -87 -43 -134 0 -47 -14 -64 -52 -64 -33 0 -44 20 -54 102 -3 29 -17 69 -29 88 -13 19 -26 51 -30 70 -11 59 -16 70 -34 80 -13 6 -24 5 -35 -3z"/><path d="M3912 518 c-9 -9 -12 -82 -12 -265 l0 -253 35 0 35 0 0 246 c0 150 -4 253 -10 265 -12 22 -30 25 -48 7z"/><path d="M4372 513 c-5 -10 -10 -129 -11 -266 l-2 -247 40 0 41 0 2 88 c2 48 3 121 4 162 0 97 1 100 20 100 16 0 41 -27 114 -124 25 -33 55 -72 68 -86 57 -66 92 -113 92 -126 0 -9 12 -14 35 -14 l35 0 0 248 c0 200 -3 252 -14 268 -12 15 -18 17 -33 8 -16 -10 -18 -29 -21 -167 -2 -144 -4 -157 -22 -167 -17 -9 -23 -6 -37 18 -22 35 -93 126 -153 195 -25 29 -56 69 -68 90 -19 29 -30 37 -52 37 -18 0 -33 -7 -38 -17z"/><path d="M6854 515 c-6 -14 8 -56 58 -180 11 -27 29 -87 39 -132 10 -45 26 -94 35 -108 9 -14 20 -40 23 -58 6 -28 11 -32 44 -35 29 -3 38 1 43 15 3 10 14 36 24 58 28 60 71 204 77 258 12 99 57 66 100 -72 15 -47 39 -110 55 -140 15 -29 28 -61 28 -71 0 -39 11 -50 50 -50 22 0 41 4 44 8 2 4 12 46 22 92 10 51 26 97 40 115 12 17 27 56 33 89 6 32 16 65 22 72 6 7 16 35 23 61 16 60 6 96 -26 91 -17 -2 -25 -14 -33 -48 -7 -25 -21 -61 -33 -80 -11 -19 -25 -61 -31 -94 -12 -64 -57 -146 -81 -146 -11 0 -18 18 -26 69 -7 41 -20 82 -34 101 -12 17 -28 59 -36 93 -20 82 -37 107 -74 107 -22 0 -33 -6 -39 -22 -5 -13 -18 -48 -31 -78 -12 -30 -26 -75 -30 -100 -8 -45 -62 -154 -82 -166 -17 -11 -28 10 -38 70 -5 31 -18 68 -30 83 -11 14 -20 34 -20 44 0 46 -24 124 -46 146 -26 26 -62 30 -70 8z"/></g></svg>';
 /* ====================== engine (verified against the workbooks) ====================== */
 const EMP = D.employees;
+/* The recruiting bonus (level 1, level 2 and the special 2%) is hidden from the
+   ledger for everyone: it is not added to any run, total, statement or export,
+   and change orders do not true it up. The arithmetic is kept - set this to true
+   (and SHOW_RECRUIT in api/commissions.py) to bring it back. */
+const SHOW_RECRUIT = false;
+const ifRec = (on, off) => SHOW_RECRUIT ? on : off;
 const byName = new Map(EMP.map(e => [e.name, e]));
 const RATES = { closer: .09, canvasser: .05, hourly: .01, override: .04 };
 const RECRUIT = { l1: { self: .015, closer: .0075, setter: .0075 }, l2: { self: .005, closer: .0025, setter: .0025 } };
@@ -561,7 +567,7 @@ function planSplit(name, month) {
     if (d.canvasser === name) setter += d.canvPay;
     if (d.closer === name) closer += d.closerPay;
   });
-  const rec = recruitRun(month, S.strictYear).find(r => r.name === name);
+  const rec = SHOW_RECRUIT ? recruitRun(month, S.strictYear).find(r => r.name === name) : null;
   const ov = overrideByPerson(month).find(r => r.name === name);
   const adj = ADJ.filter(a => a.who === name && a.run && a.run.slice(0, 7) === month).reduce((s, a) => s + a.amount, 0);
   return [
@@ -570,7 +576,7 @@ function planSplit(name, month) {
     { label: 'Recruiting bonus', value: rec ? rec.total : 0, color: 'var(--c4)', rate: 'Level 1 + 2' },
     { label: 'Manager override', value: ov ? ov.amount : 0, color: 'var(--c5)', rate: 'By tier' },
     { label: 'Adjustments', value: adj, color: 'var(--c3)', rate: 'Manual' }
-  ];
+  ].filter(x => SHOW_RECRUIT || x.label !== 'Recruiting bonus');
 }
 
 /* ---- bonuses land in the second Friday run of the following month.
@@ -763,6 +769,7 @@ function coEffectOf(d, D_) {
   const sp = D.mavryckPlan;
   legs.forEach(l => { if (sp.members.indexOf(l[0]) >= 0)
     out.recruit.push({ to: sp.owner, on: l[0], lvl: '2%', amt: D_ * sp.rate }); });
+  if (!SHOW_RECRUIT) out.recruit = [];
   SEATS.forEach(seat => {
     if (seat.region !== d.team) return;
     const person = seatPerson(seat.tier, seat.region, d.month);
@@ -1250,7 +1257,7 @@ function runSheet(date) {
     if (r.deals.indexOf(d) < 0) r.deals.push(d);
   }));
   if (bm) {
-    (PRE_RECRUIT ? preRecruit(bm) : recruitRun(bm, S.strictYear)).forEach(x => {
+    if (SHOW_RECRUIT) (PRE_RECRUIT ? preRecruit(bm) : recruitRun(bm, S.strictYear)).forEach(x => {
       const r = touch(x.name); r.recruit += x.total;
       x.lines.forEach(l => r.bonusLines.push(l));
     });
@@ -1386,12 +1393,15 @@ function runBook(date) {
   const sum = [['Pay run', 'Person', 'Team', 'Role', 'Setter commission', 'Closer commission',
     'Commission', 'Recruiting', 'Override', 'Summer bonus', 'Bonuses', 'Change orders',
     'Adjustments', 'Total', 'Held back (not paid)', 'Paid outside the ledger (not paid)'].map(H)];
+  if (!SHOW_RECRUIT) sum[0].splice(7, 1);
   sh.rows.forEach(r => {
     const e = byName.get(r.name) || {};
-    sum.push([date, r.name, e.team || '', e.job || '',
+    const row = [date, r.name, e.team || '', e.job || '',
       money(r.setter), money(r.closer), money(r.commission),
       money(r.recruit), money(r.override), money(r.summer), money(r.bonus),
-      money(r.co), money(r.adj), money(r.total), money(r.heldBack), money(r.outside)]);
+      money(r.co), money(r.adj), money(r.total), money(r.heldBack), money(r.outside)];
+    if (!SHOW_RECRUIT) row.splice(7, 1);
+    sum.push(row);
   });
   sheets.push({ name: 'Summary', rows: sum,
     widths: [11, 24, 16, 24, 15, 15, 13, 12, 12, 13, 12, 13, 13, 13, 16, 20] });
@@ -1401,7 +1411,7 @@ function runBook(date) {
   sh.rows.forEach(r => accountLines(r, date).forEach(l => acc.push([r.name].concat(accRow(l)))));
   sheets.push({ name: 'Accounts', rows: acc, widths: [24].concat(ACC_W) });
 
-  /* 3. money that does not trace to one account. Recruiting is a share of what
+  /* 3. money that does not trace to one account. Recruiting (when shown) is a share of what
         a recruit produced across all their deals, and the override a share of a
         whole region - neither splits per account without inventing a figure, so
         each is shown against the source it actually came from. */
@@ -1685,7 +1695,7 @@ function runHtml(date) {
     const e = byName.get(r.name) || {};
     if (!lines.length && !mine.length && !r.total) return '';
     const extra = [];
-    if (r.bonus) extra.push([T('Bonuses', 'recruiting, override and summer'), M(r.bonus)]);
+    if (r.bonus) extra.push([T('Bonuses', ifRec('recruiting, override and summer', 'override and summer')), M(r.bonus)]);
     if (r.adj || r.co) extra.push([T('Adjustments and change orders'), M(r.adj + r.co)]);
     return `<article class="person">
       <div class="phead">
@@ -1719,7 +1729,8 @@ function runHtml(date) {
     { id: 'summary', title: 'Summary', body: summary,
       note: 'What each person is paid this run. The full split by rate is in the CSV and the workbook.' },
     { id: 'bonuses', title: 'Bonuses', body: bonuses,
-      note: 'Recruiting is a share of what a recruit produced across all their deals, and the override a share of a whole region, so neither traces to one account.' },
+      note: ifRec('Recruiting is a share of what a recruit produced across all their deals, and the override a share of a whole region, so neither traces to one account.',
+        'The override is a share of a whole region, so it does not trace to one account.') },
     { id: 'adjustments', title: 'Adjustments', body: adjustments,
       note: 'Money that is not commission, with the reason that shows on the rep&rsquo;s statement.' },
     { id: 'each-person', title: 'Each person',
@@ -1950,11 +1961,11 @@ function checks() {
     sev: 'crit', title: 'Change orders that were never paid on',
     what: pend.length + ' won deals carry a contract value that moved after the commission was paid, worth '
       + fmt(pend.reduce((a2, x) => a2 + x.co.delta, 0)) + ' of contract value in total. In the workbook nothing '
-      + 'recalculates, so the setter, the closer, both recruiters and the two override seats were all paid on the old '
+      + 'recalculates, so the setter, the closer, ' + ifRec('both recruiters ', '') + 'and the two override seats were all paid on the old '
       + 'number. Applying them here pays or claws back only the difference. Open Pay runs to work the queue.',
     n: pend.length, rows: pend.map(x => x.d)
   });
-  q.push({
+  if (SHOW_RECRUIT) q.push({
     sev: 'crit', title: 'Recruiting bonus formula filters month but not year',
     what: 'The SUMIFS matches MONTH() and never YEAR(). Two July 2025 deals sitting in that tab were swept into the '
       + 'July 2026 run and overpaid it by ' + fmt(657.71) + '. That tab holds only 14 months of deals; run the same '
@@ -2854,7 +2865,7 @@ V.plans = () => `
         <div class="sub">Three tiers, each on its own rate. Set the seats and rates in Leadership below.</div></div>
         <span class="pill info">${TIERS.map(t => pct(t.rate)).join(' / ')}</span></div>
     </div>
-    <div class="card pad"><h2>Recruiting bonus</h2>
+    ${SHOW_RECRUIT ? `<div class="card pad"><h2>Recruiting bonus</h2>
       <div class="grouplabel">Level 1 &middot; people they recruited</div>
       ${[['self', 'Recruit closed their own deal'], ['closer', 'Recruit closed it'], ['setter', 'Recruit set it']]
         .map(x => `<div class="rate"><div class="rl"><b>${x[1]}</b></div>
@@ -2863,7 +2874,7 @@ V.plans = () => `
       ${[['self', 'Recruit closed their own deal'], ['closer', 'Recruit closed it'], ['setter', 'Recruit set it']]
         .map(x => `<div class="rate"><div class="rl"><b>${x[1]}</b></div>
         <input type="number" step="0.05" value="${(S.recruit.l2[x[0]] * 100).toFixed(2)}" data-rec="l2.${x[0]}" aria-label="Level 2 ${x[0]}"><span class="unit">%</span></div>`).join('')}
-    </div>
+    </div>` : ''}
     <div class="card pad"><h2>Summer weekly bonus</h2>
       <p class="hint" style="margin:6px 0 10px">Setters only. A Sun-Sat week counts when they have two or more
       closed deals in it. The tier rate is added <b>on top of</b> the setter commission already paid on those deals,
@@ -2890,9 +2901,9 @@ V.plans = () => `
         <b>${summerWeeks(null).filter(r => r.qualifying > 0).length}</b></div>
     </div>
     <div class="card pad"><h2>Other bonuses</h2>
-      <div class="rate"><div class="rl"><b>${esc(D.mavryckPlan.owner)} &mdash; ${pct(D.mavryckPlan.rate)} on named recruits</b>
+      ${SHOW_RECRUIT ? `<div class="rate"><div class="rl"><b>${esc(D.mavryckPlan.owner)} &mdash; ${pct(D.mavryckPlan.rate)} on named recruits</b>
         <div class="sub">On top of the standard level 1 and 2 bonus, limited to ${D.mavryckPlan.members.map(esc).join(', ')}.</div></div>
-        <span class="pill warn">${pct(D.mavryckPlan.rate)}</span></div>
+        <span class="pill warn">${pct(D.mavryckPlan.rate)}</span></div>` : ''}
       <div class="rate"><div class="rl"><b>Contests and bonuses</b>
         <div class="sub">Added to a person for a specific run, with a reason that shows on their statement</div></div>
         <button class="btn ghost" data-act="newadj">Add</button></div>
@@ -2913,7 +2924,7 @@ V.plans = () => `
       <div class="rate"><div class="rl"><b>Next pay date</b>
         <div class="sub">${firstOpenRun() ? 'Covers ' + windowLabel(firstOpenRun()) : 'Every run is frozen'}</div></div>
         <b>${firstOpenRun() ? dday(firstOpenRun()) : '&mdash;'}</b></div>
-      <div class="rate"><div class="rl"><b>Recruiting and override</b>
+      <div class="rate"><div class="rl"><b>${ifRec('Recruiting and override', 'Override')}</b>
         <div class="sub">A month&rsquo;s bonuses pay on the first Friday after the 10th of the next month</div></div>
         <span class="pill info">Monthly</span></div>
       <div class="rate"><div class="rl"><b>Freeze</b>
@@ -2937,7 +2948,7 @@ V.plans = () => `
         <div class="sub">Late change orders, holds and adjustments roll into the next open run</div></div>
         <span class="pill info">Roll forward</span></div>
       <div class="rate"><div class="rl"><b>Change orders</b>
-        <div class="sub">Only the difference is paid: commission in the next open run, recruiting and override in the next bonus run</div></div>
+        <div class="sub">Only the difference is paid: commission in the next open run, ${ifRec('recruiting and override', 'override')} in the next bonus run</div></div>
         <span class="pill info">True-up</span></div>
     </div>
   </div>
@@ -3171,7 +3182,7 @@ function dealPanel(id) {
       + '<div class="sub">that run covers ' + windowLabel(d.run) + ', and freezes ' + freezeLabel(d.run) + '</div>'],
     ['Bonuses pay', d.month && BONUS_OF.get(d.month)
       ? dday(BONUS_OF.get(d.month)) + '<div class="sub">' + monLabel(d.month)
-        + ' recruiting, override and summer bonus</div>' : '&mdash;'],
+        + ifRec(' recruiting, override and summer bonus', ' override and summer bonus') + '</div>' : '&mdash;'],
     ['Contract value', fmt(d.value)],
     ['Units', d.units + ' windows / doors' + ((+d.adder || 0) ? ' &middot; ' + adders(adderOn(d))
       + (adderCut(d) ? ' &middot; ' + adderCut(d) + ' deducted' : '') : '')],
@@ -3212,7 +3223,7 @@ function coDealCard(d) {
       : co.cut ? 'A Vivid Adder was deducted, and the contract value moved, after this deal was paid on.'
       : 'The contract value moved after this deal was paid on.'}
     ${co.cancelled ? '<b>This job was cancelled after commission had already gone out.</b> Clawing it back reverses '
-      + 'the setter and closer commission, both levels of recruiting bonus and the override, in the next open run. '
+      + 'the setter and closer commission' + ifRec(', both levels of recruiting bonus and', ' and') + ' the override, in the next open run. '
       : ''}${co.state === 'applied' ? 'It has been applied, so only the difference is paid out.'
       : co.state === 'settled' ? 'It was <b>already applied outside this ledger</b>' + (co.settledRun ? ' &mdash; in ' + settledLabel(co.settledRun) : '')
         + (co.by ? ', recorded by ' + esc(co.by) : '') + (co.at ? ' on ' + dshort(co.at) : '')
@@ -3382,7 +3393,7 @@ function freezeCard(sh) {
     <div class="rate"><div class="rl"><b>Deals in this run</b>
       <div class="sub">Closed 10 or more days before ${dshort(sh.date)}</div></div>
     <span class="pill good">${sh.deals.length}</span></div>
-    ${sh.bonusMonth ? `<div class="rate"><div class="rl"><b>${monLabel(sh.bonusMonth)} recruiting and override</b>
+    ${sh.bonusMonth ? `<div class="rate"><div class="rl"><b>${monLabel(sh.bonusMonth)} ${ifRec('recruiting and override', 'override and summer bonus')}</b>
       <div class="sub">This run carries the monthly bonuses</div></div>
       <span class="pill info">${fmt0(sh.rows.reduce((a, r) => a + r.bonus, 0))}</span></div>` : ''}
   </div>`;
@@ -3403,8 +3414,8 @@ function coCard() {
       <span class="mlabel">Commission pays in the next open run &middot; bonuses in the next bonus run</span></div>
     <div class="cbody" style="padding-top:0">
       <p class="hint" style="margin:0 0 16px">A change order moves the contract value up or down after the deal was
-      already paid on. Applying it recalculates the setter and closer commission, the level 1 and 2 recruiting bonus
-      on both reps, and the regional and VP override &mdash; and pays or claws back only the difference, so runs that
+      already paid on. Applying it recalculates the setter and closer commission${ifRec(', the level 1 and 2 recruiting bonus on both reps, and', ' and')}
+      the regional and VP override &mdash; and pays or claws back only the difference, so runs that
       already went out are never rewritten. <b>A cancelled job is the same thing taken to zero</b>: everything paid on
       it comes back, which is why those rows say Claw back rather than Apply.</p>
       ${pend.length ? `<div class="scroll"><table>
@@ -3620,8 +3631,8 @@ function dealAdderCard(d) {
         : 'The ' + qLabel(q) + ' balance has not been paid yet, so it simply pays ' + fmt0(off * one) + ' less.'}</div>`
       : had <= 0 ? '' : `<div class="note" style="margin:0 0 16px"><span class="tag">What it would move</span>
       ${fixed ? 'This deal has already been paid on, so deducting an adder raises a change order of '
-          + fmt(effTotal) + ' with every level worked out and named &mdash; setter, closer, both levels of '
-          + 'recruiting and the override &mdash; for you to apply or decline.'
+          + fmt(effTotal) + ' with every level worked out and named &mdash; setter, closer, '
+          + ifRec('both levels of recruiting and ', '') + 'the override &mdash; for you to apply or decline.'
         : 'This deal has not been paid yet, so there is nothing to true up: the '
           + dshort(d.run) + ' run simply pays on ' + fmt0(commValue(d) - one) + ' the first time.'}
       ${adderPaid(q) ? 'The ' + qLabel(q) + ' adder balance has already been paid, so the '
