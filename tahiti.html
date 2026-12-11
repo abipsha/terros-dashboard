@@ -509,22 +509,35 @@ function derive() {
     D.offices[m.key] = o;
   });
 
+  /* Anyone who has closed at least one Won deal in the competition is a Market
+     Director for Tahiti. Everything they are on counts toward the Director
+     targets: deals they closed, self-gens (twice), and deals they set that
+     someone else closed (full value; the closer keeps their own credit). They
+     are not on the Market Coordinator list at all (Dec 2026). */
+  var dirs = {};
+  deals.forEach(function (d) { if (d.closer) dirs[norm(d.closer)] = true; });
+  D.isDirector = function (name) { return !!dirs[norm(name)]; };
+
   function build(role) {
-    var reps = {};
-    deals.forEach(function (d) {
-      var isDir = role === 'directors';
-      var name = isDir ? d.closer : d.setter;
-      if (!name) return;
-      var self = d.closer && d.setter && norm(d.closer) === norm(d.setter);
-      var k = norm(name);
-      var r = reps[k] || (reps[k] = { key: k, name: name, teams: {}, accounts: [], rev: 0, selfRev: 0, selfN: 0, sales: 0, comp: 0, last30: 0, lastSale: '' });
-      r.accounts.push(d);
+    var reps = {}, isDir = role === 'directors';
+    function add(name, d, how) {
+      var k = norm(name), counts = how === 'self' ? d.rev * 2 : d.rev;
+      var r = reps[k] || (reps[k] = { key: k, name: name, teams: {}, accounts: [], rev: 0, selfRev: 0, selfN: 0, setRev: 0, setN: 0, sales: 0, comp: 0, last30: 0, lastSale: '' });
+      r.accounts.push(Object.assign({}, d, { how: how, counts: counts }));
       r.teams[d.team] = (r.teams[d.team] || 0) + 1;
       r.rev += d.rev;
-      if (isDir && self) { r.selfRev += d.rev; r.selfN++; }
-      r.sales += isDir && self ? d.rev * 2 : d.rev;
-      if (d.date >= d30) r.last30 += isDir && self ? d.rev * 2 : d.rev;
+      if (how === 'self') { r.selfRev += d.rev; r.selfN++; }
+      if (isDir && how === 'set') { r.setRev += d.rev; r.setN++; }
+      r.sales += counts;
+      if (d.date >= d30) r.last30 += counts;
       if (d.date > r.lastSale) r.lastSale = d.date;
+    }
+    deals.forEach(function (d) {
+      var self = d.closer && d.setter && norm(d.closer) === norm(d.setter);
+      if (isDir) {
+        if (d.closer) add(d.closer, d, self ? 'self' : 'closed');
+        if (d.setter && !self && dirs[norm(d.setter)]) add(d.setter, d, 'set');
+      } else if (d.setter && !dirs[norm(d.setter)]) add(d.setter, d, 'set');
     });
     var T = TARGETS[role];
     var list = Object.keys(reps).map(function (k) {
@@ -592,7 +605,7 @@ function render() {
 
   var over = list.filter(function (r) { return r.comp >= T[0]; }).length;
   var head = '<div class="teamhead"><div style="flex:1 1 420px;min-width:0"><div class="name">' + roleName + '</div><div class="tiny muted" style="margin-top:8px">' +
-    (isDir ? 'Contract value on Won accounts the rep closed, Apr 17 to Dec 31. Self-generated accounts count twice. Cancelled jobs drop out the day they cancel.' : 'Contract value on Won accounts the rep set, Apr 17 to Dec 31. Counted once.') +
+    (isDir ? 'Contract value on Won accounts the rep closed, Apr 17 to Dec 31, plus accounts they set that someone else closed. Self-generated accounts count twice. Anyone who has closed a deal is a Market Director. Cancelled jobs drop out the day they cancel.' : 'Contract value on Won accounts the rep set, Apr 17 to Dec 31. Counted once. Reps who have closed a deal are on the Market Director list instead, with their sets counted there.') +
     ' Plus the team bonus: when a rep\'s office hits a revenue milestone in November or December, the rep gets the bonus for that month if they set or closed a Won deal in it.</div></div>' +
     '<div class="stats"><div class="stat"><div class="v">' + (lead ? moneyK(lead.comp) : '—') + '</div><div class="l">Leader</div></div><div class="stat"><div class="v">' + over + '</div><div class="l">At Target 1</div></div><div class="stat"><div class="v">' + list.length + '</div><div class="l">In the running</div></div></div></div>';
 
@@ -616,12 +629,12 @@ function renderTable() {
   var q = norm(S.q);
   var rows = q ? list.filter(function (r) { return norm(r.name).indexOf(q) >= 0 || norm(r.team).indexOf(q) >= 0; }) : list;
   var LIMIT = 15, shown = (S.showAll || q) ? rows : rows.slice(0, LIMIT);
-  var th = '<tr><th>#</th><th class="l">' + one + '</th><th class="l">Team</th><th>Accounts</th><th>Revenue</th>' + (isDir ? '<th>Self-gen (×2)</th>' : '') + '<th>Team bonus</th><th>Tahiti total</th><th>To Target 1</th><th>Target 2</th><th>Pace</th><th>Last 30 days</th><th>Needs / day</th><th>Last sale</th></tr>';
+  var th = '<tr><th>#</th><th class="l">' + one + '</th><th class="l">Team</th><th>Accounts</th><th>Revenue</th>' + (isDir ? '<th>Self-gen (×2)</th><th>Set for others</th>' : '') + '<th>Team bonus</th><th>Tahiti total</th><th>To Target 1</th><th>Target 2</th><th>Pace</th><th>Last 30 days</th><th>Needs / day</th><th>Last sale</th></tr>';
   if (isPhone()) {
     var prows = shown.map(function (r) {
       return '<button type="button" class="prow" onclick="openRep(\'' + r.key + '\')"><div class="rk' + (r.rank <= 3 ? ' top' : '') + '">' + r.rank + '</div><div class="body"><div class="t"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</span><span style="margin-left:auto;font-family:\'Roboto Condensed\',sans-serif;font-weight:700;font-size:14px;flex-shrink:0">' + money(r.comp) + '</span></div>' +
         '<div class="ptrack"><div style="width:' + Math.min(100, pct(r.comp, T[1])).toFixed(1) + '%' + (r.comp >= T[0] ? ';background:var(--ink)' : '') + '"></div></div>' +
-        '<div class="s" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:4px"><span style="min-width:0;white-space:normal">' + esc(r.office) + ' · ' + r.accounts.length + ' accts · ' + Math.round(r.pct1) + '% of T1' + (isDir && r.selfN ? ' · ' + r.selfN + ' self-gen ×2' : '') + (r.bonus ? ' · +' + moneyK(r.bonus) + ' bonus' : '') + '</span><span style="flex-shrink:0">' + pacePill(r.pace) + '</span>' + '</div></div></button>';
+        '<div class="s" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:4px"><span style="min-width:0;white-space:normal">' + esc(r.office) + ' · ' + r.accounts.length + ' accts · ' + Math.round(r.pct1) + '% of T1' + (isDir && r.selfN ? ' · ' + r.selfN + ' self-gen ×2' : '') + (isDir && r.setN ? ' · ' + r.setN + ' set' : '') + (r.bonus ? ' · +' + moneyK(r.bonus) + ' bonus' : '') + '</span><span style="flex-shrink:0">' + pacePill(r.pace) + '</span>' + '</div></div></button>';
     }).join('');
     document.getElementById('tableCard').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:4px"><div style="font-size:13px;font-weight:600">Standings</div><div class="tiny muted">' + (isDir ? 'self-gen counts twice' : 'counted once') + '</div></div>' + (prows || '<div class="empty">No one matches.</div>') +
       '<div class="tiny muted" style="display:flex;justify-content:space-between;gap:8px;padding:10px 0 8px"><span>Showing ' + shown.length + ' of ' + rows.length + '</span>' + (!q && rows.length > LIMIT ? '<a href="#" onclick="S.showAll=!S.showAll;renderTable();return false" style="color:var(--accent);font-weight:600">' + (S.showAll ? 'Show top ' + LIMIT : 'Show all') + '</a>' : '') + '</div>';
@@ -629,14 +642,14 @@ function renderTable() {
   }
   var body = shown.map(function (r) {
     return '<tr class="click' + (r.rank <= 3 ? ' bold' : '') + '" onclick="openRep(\'' + r.key + '\')"><td class="muted" style="width:24px">' + r.rank + '</td><td class="l">' + esc(r.name) + '</td><td class="l">' + esc(r.office) + '</td><td class="num">' + r.accounts.length + '</td><td class="num">' + money(r.rev) + '</td>' +
-      (isDir ? '<td class="num">' + (r.selfN ? money(r.selfRev) + ' → ' + money(r.selfRev * 2) : '—') + '</td>' : '') +
+      (isDir ? '<td class="num">' + (r.selfN ? money(r.selfRev) + ' → ' + money(r.selfRev * 2) : '—') + '</td><td class="num">' + (r.setN ? money(r.setRev) : '—') + '</td>' : '') +
       '<td class="num">' + (r.bonus ? '+' + money(r.bonus) : '—') + '</td><td class="num" style="font-weight:700">' + money(r.comp) + '</td>' +
       '<td>' + bar(r, T) + '</td><td class="num">' + Math.round(r.pct2) + '%</td><td>' + pacePill(r.pace) + '</td><td class="num">' + (r.last30 ? moneyK(r.last30) : '—') + '</td><td class="num">' + (r.comp >= T[1] ? '—' : moneyK(r.comp >= T[0] ? r.need2 : r.need1)) + '</td><td>' + esc(dshort(r.lastSale)) + '</td></tr>';
   }).join('');
   var foot = '<div class="tiny muted" style="padding:10px 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Showing ' + shown.length + ' of ' + rows.length + ' ' + one.toLowerCase() + 's' + (q ? ' matching "' + esc(S.q) + '"' : '') + '</span>' +
     (!q && rows.length > LIMIT ? '<a href="#" onclick="S.showAll=!S.showAll;renderTable();return false" style="color:var(--accent)">' + (S.showAll ? 'Show top ' + LIMIT : 'Show all') + '</a>' : '') + '</div>';
   document.getElementById('tableCard').innerHTML = '<div class="cardhead" style="padding-bottom:8px"><div class="t">' + one + ' standings</div><div class="tiny muted">Tahiti total is own sales plus the team bonus. Pace projects the current daily sales rate to Dec 31 and adds the team bonus once: Ahead reaches Target 2, On pace reaches Target 1. Needs / day is to the next target. Click a rep for the pathway and accounts.</div></div>' +
-    '<div class="tablebox"><table><thead>' + th + '</thead><tbody>' + (body || '<tr><td colspan="15" class="empty">No one matches.</td></tr>') + '</tbody></table></div>' + foot;
+    '<div class="tablebox"><table><thead>' + th + '</thead><tbody>' + (body || '<tr><td colspan="16" class="empty">No one matches.</td></tr>') + '</tbody></table></div>' + foot;
 }
 
 /* ---------- rep drawer ---------- */
@@ -649,7 +662,7 @@ function openRep(key) {
     '<div class="teamhead"><div style="display:flex;align-items:center;gap:14px;flex:1 1 300px;min-width:0"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="min-width:0"><div class="name" style="font-size:32px">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:6px">' + esc(one + ' · ' + r.office) + '</div></div></div>' +
     '<div class="stats"><div class="stat"><div class="v">#' + r.rank + '</div><div class="l">Rank</div></div><div class="stat"><div class="v">' + moneyK(r.comp) + '</div><div class="l">Tahiti total</div></div><div class="stat"><div style="margin-top:6px">' + pacePill(r.pace) + '</div><div class="l">Pace</div></div></div></div>';
   var kp = '<div class="grid4">' +
-    '<div class="card pad kpi"><div class="lbl">Revenue</div><div class="v">' + money(r.rev) + '</div><div class="row"><span>' + r.accounts.length + ' accounts</span></div></div>' +
+    '<div class="card pad kpi"><div class="lbl">Revenue</div><div class="v">' + money(r.rev) + '</div><div class="row"><span>' + r.accounts.length + ' accounts' + (isDir && r.setN ? ', ' + r.setN + ' set for others (' + moneyK(r.setRev) + ')' : '') + '</span></div></div>' +
     (isDir ? '<div class="card pad kpi"><div class="lbl">Self-gen, counted twice</div><div class="v">' + money(r.selfRev * 2) + '</div><div class="row"><span>' + r.selfN + ' accounts, ' + money(r.selfRev) + ' raw</span></div></div>' : '<div class="card pad kpi"><div class="lbl">Last 30 days</div><div class="v">' + money(r.last30) + '</div><div class="row"><span>set since ' + dshort(addDays(today(), -30)) + '</span></div></div>') +
     '<div class="card pad kpi"><div class="lbl">Per week</div><div class="v">' + moneyK(r.perDay * 7) + '</div><div class="row"><span>' + Math.round(weeksIn) + ' weeks in · ' + Math.round(weeksLeft) + ' left</span></div></div>' +
     '<div class="card pad kpi"><div class="lbl">Projected by Dec 31</div><div class="v">' + moneyK(r.projected) + '</div><div class="row"><span>at the current pace' + (r.bonus ? ', with the team bonus' : '') + '</span></div></div></div>';
@@ -673,16 +686,16 @@ function openRep(key) {
       '<div class="tiny muted" style="margin:-4px 0 6px 142px">' + (hit ? 'Reached.' : money(need) + ' to go · ' + moneyK(perWeek) + ' a week' + (hitDate ? ' · ' + hitDate : '')) + '</div>';
   }
   var path = '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="cardhead"><div class="t">Pathway to the trip</div><div class="tiny muted">' + Math.ceil(tm.left) + ' days left</div></div>' + goal('Target 1', T[0]) + goal('Target 2', T[1]) + '</div>';
-  var acc = '<div class="card" style="padding:16px 18px 6px"><div class="cardhead" style="padding-bottom:8px"><div class="t">Accounts <span>' + (isDir ? 'closed' : 'set') + ', Apr 17 – Dec 31</span></div><div class="tiny muted">Contract value is what Odoo holds today.</div></div><div class="tablebox"><table><thead><tr><th class="l">Account</th><th class="l">Closed</th><th class="l">Team</th><th class="l">' + (isDir ? 'Set by' : 'Closed by') + '</th><th class="l">Stage</th><th>Contract value</th>' + (isDir ? '<th>Counts</th>' : '') + '<th></th></tr></thead><tbody>' +
+  var acc = '<div class="card" style="padding:16px 18px 6px"><div class="cardhead" style="padding-bottom:8px"><div class="t">Accounts <span>' + (isDir ? (r.setN ? 'closed or set' : 'closed') : 'set') + ', Apr 17 – Dec 31</span></div><div class="tiny muted">Contract value is what Odoo holds today.</div></div><div class="tablebox"><table><thead><tr><th class="l">Account</th><th class="l">Closed</th><th class="l">Team</th><th class="l">' + (isDir ? 'Set by / closed by' : 'Closed by') + '</th><th class="l">Stage</th><th>Contract value</th>' + (isDir ? '<th>Counts</th>' : '') + '<th></th></tr></thead><tbody>' +
     r.accounts.map(function (d) {
-      var self = d.closer && d.setter && norm(d.closer) === norm(d.setter);
-      return '<tr><td class="l">' + esc(d.name) + '</td><td class="l">' + esc(dshort(d.date)) + '</td><td class="l">' + esc(d.team) + '</td><td class="l">' + (self ? '<span class="pill role-s">Self-gen</span>' : esc(isDir ? d.setter : d.closer)) + '</td><td class="l">' + esc(d.stage) + '</td><td class="num">' + money(d.rev) + '</td>' + (isDir ? '<td class="num">' + money(self ? d.rev * 2 : d.rev) + '</td>' : '') + '<td class="l"><a href="' + S.odooBase + d.id + '" target="_blank" rel="noopener" style="color:var(--accent)">open</a></td></tr>';
+      var who = d.how === 'self' ? '<span class="pill role-s">Self-gen</span>' : !isDir ? esc(d.closer) : d.how === 'set' ? '<span class="pill role-c">You set</span> closed by ' + esc(d.closer) : 'set by ' + esc(d.setter);
+      return '<tr><td class="l">' + esc(d.name) + '</td><td class="l">' + esc(dshort(d.date)) + '</td><td class="l">' + esc(d.team) + '</td><td class="l">' + who + '</td><td class="l">' + esc(d.stage) + '</td><td class="num">' + money(d.rev) + '</td>' + (isDir ? '<td class="num">' + money(d.counts) + '</td>' : '') + '<td class="l"><a href="' + S.odooBase + d.id + '" target="_blank" rel="noopener" style="color:var(--accent)">open</a></td></tr>';
     }).join('') + '<tr class="total"><td class="l">' + r.accounts.length + ' accounts</td><td></td><td></td><td></td><td></td><td class="num">' + money(r.rev) + '</td>' + (isDir ? '<td class="num">' + money(r.sales) + '</td>' : '') + '<td></td></tr></tbody></table></div></div>';
   if (isPhone()) {
     header = '<div style="display:flex;align-items:center;gap:10px"><div class="avatar" aria-hidden="true">' + esc(initials(r.name)) + '</div><div style="flex:1;min-width:0"><div style="font-family:\'Roboto Condensed\',sans-serif;font-weight:800;font-size:22px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</div><div class="tiny muted" style="margin-top:4px">' + esc(one + ' · ' + r.office) + '</div></div><button class="iconbtn" aria-label="Close" onclick="closeRep()" style="background:var(--card);box-shadow:var(--shadow)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + pacePill(r.pace) + '<span class="pill role-c">#' + r.rank + ' of ' + D[role].length + '</span><span class="tiny muted">' + moneyK(r.comp) + ' Tahiti total' + (r.bonus ? ' · incl. ' + moneyK(r.bonus) + ' team bonus' : '') + '</span></div>';
-    acc = '<div class="card" style="padding:12px 14px 4px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:6px"><div style="font-size:13px;font-weight:600">Accounts <span class="muted" style="font-weight:400">' + (isDir ? 'closed' : 'set') + '</span></div><span class="tiny muted">' + r.accounts.length + ' · ' + money(r.rev) + '</span></div>' +
-      r.accounts.map(function (d) { var self = d.closer && d.setter && norm(d.closer) === norm(d.setter); return '<a class="prow" href="' + S.odooBase + d.id + '" target="_blank" rel="noopener"><div class="body"><div class="t">' + esc(d.name) + '</div><div class="s">' + esc(dshort(d.date) + ' · ' + d.team + ' · ' + (self ? 'self-gen ×2' : (isDir ? 'set by ' + d.setter : 'closed by ' + d.closer))) + '</div></div><div class="val"><div class="n">' + money(isDir && self ? d.rev * 2 : d.rev) + '</div></div></a>'; }).join('') + '</div>';
+    acc = '<div class="card" style="padding:12px 14px 4px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:6px"><div style="font-size:13px;font-weight:600">Accounts <span class="muted" style="font-weight:400">' + (isDir ? (r.setN ? 'closed or set' : 'closed') : 'set') + '</span></div><span class="tiny muted">' + r.accounts.length + ' · ' + money(r.rev) + '</span></div>' +
+      r.accounts.map(function (d) { return '<a class="prow" href="' + S.odooBase + d.id + '" target="_blank" rel="noopener"><div class="body"><div class="t">' + esc(d.name) + '</div><div class="s">' + esc(dshort(d.date) + ' · ' + d.team + ' · ' + (d.how === 'self' ? 'self-gen ×2' : !isDir ? 'closed by ' + d.closer : d.how === 'set' ? 'you set · closed by ' + d.closer : 'set by ' + d.setter)) + '</div></div><div class="val"><div class="n">' + money(d.counts) + '</div></div></a>'; }).join('') + '</div>';
     document.getElementById('drawer').innerHTML = header + kp + bonusCard + path + acc;
   } else document.getElementById('drawer').innerHTML = header + kp + bonusCard + path + acc;
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawerBg').classList.add('show');
