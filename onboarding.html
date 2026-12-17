@@ -83,6 +83,9 @@
   .brand span { font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; color: var(--muted); letter-spacing: 0; }
   .topnav { margin-left: auto; margin-right: auto; }
   .topright { display: flex; align-items: center; gap: 8px; }
+  .pulsebtn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 12px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; margin-right: 4px; }
+  .pulsebtn:hover { filter: brightness(1.08); }
+  .pulsebtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .signout svg { display: none; }
 
   /* title + period */
@@ -195,6 +198,8 @@
     .topbar .brand { font-size: 18px; }
     .topnav { display: none; }
     .topright .iconbtn { width: 40px; height: 40px; background: var(--card); box-shadow: var(--shadow); }
+    .topright .pulsebtn { width: 40px; height: 40px; padding: 0; margin: 0; justify-content: center; box-shadow: var(--shadow); }
+    .topright .pulsebtn span, .topright .pulsebtn .ext { display: none; }
     .topright > .signout { width: 40px; height: 40px; background: var(--card); border-radius: 999px; box-shadow: var(--shadow); display: inline-flex; align-items: center; justify-content: center; }
     .signout svg { display: block; }
     .signout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -263,6 +268,8 @@
       <a class="on" href="/onboarding">Onboarding</a>
     </nav>
     <div class="topright">
+      <!-- Vivid Pulse: opens the Pulse app in a new tab (Dec 2026) -->
+      <a class="pulsebtn" href="https://myvividpulse.com/" target="_blank" rel="noopener" title="Open Vivid Pulse" aria-label="Open Vivid Pulse (opens in a new tab)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span>Open Pulse</span><svg class="ext" aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
       <button class="iconbtn" id="themeBtn" aria-label="Switch to dark mode" onclick="toggleTheme()">
         <svg id="iconMoon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
         <svg id="iconSun" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>

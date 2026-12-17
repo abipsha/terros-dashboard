@@ -164,6 +164,9 @@ Same data as the Onboarding tab on `/crm` (`odoo.get_onboarding`): employees in 
 ### Top nav on the new pages
 Overview · Teams · Reps (the Leader Board, `#overview` etc.) · Tahiti (`/tahiti`) · Onboarding (`/onboarding`). No "Dashboard" link — the Leader Board is the main page now: signing in, `/`, `/dashboard` and an already-signed-in visit to `/login` all land on `/leaderboard` (`HOME` in `server.py`). `/crm` stays reachable by URL.
 
+### Vivid Pulse link (Dec 2026)
+A brand-red "Open Pulse" button (`.pulsebtn`) sits first in `.topright` on leaderboard.html, tahiti.html and onboarding.html and opens https://myvividpulse.com/ in a new tab. Pulse is a separate Lovable app; it signs in through its own Google client ("Vivid Pulse" in the Vivid Dashboard SSO Google Cloud project), not the dashboard's. On phones the button shrinks to a 40px red round heartbeat icon (rules in the 700px block). Option B of three designs, chosen Dec 17, 2026.
+
 ### Phone layout (under 700px)
 The three pages keep their desktop/iPad layout untouched above 700px. Under 700px a phone layer takes over: everything lives in the `@media (max-width: 700px)` block of leaderboard.html's stylesheet (copied into tahiti.html and onboarding.html by the build scripts) plus the `*Phone` renderers in each page's script, switched by `isPhone()` (re-rendered when the window crosses 700px). What changes on a phone: one-line header (logo, theme, refresh, sign-out icons), the top nav is hidden and a fixed **bottom tab bar** (`.tabbar`: Overview · Teams · Reps · Tahiti · Onboarding) takes its place; tables become list rows (`.prow`) with the number on the right and a thin bar; the weekly bonus grid becomes one row per coordinator with a dot per week (`.wdot`); the rep drawer becomes a bottom sheet; Onboarding shows a card per person. Desktop markup and CSS outside that media block must not be edited for phone fixes.
 
